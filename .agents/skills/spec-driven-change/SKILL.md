@@ -60,7 +60,8 @@ Once the user approves:
    - Build and run static checks (`:app:assembleFossDebug`, `:app:detekt`, `:app:lintFossDebug`).
    - Review the full `git diff` (thread safety, lifecycle guards, Compose state, intent/URI safety).
    - Identify and fix any defects.
-   - Live-test on the connected emulator/device (inspect UI/screenshots and `logcat`).
+   - Live-test on the connected emulator/device after **every** new change and fix (including review fixes) — exercise the exact changed behavior and edge cases from the Test Plan, not just a smoke-launch, and inspect screenshots/UI state and `logcat`.
+   - Rebuild and re-run live tests after any fix uncovered during testing.
    - Prevent regressions in neighboring flows.
    - Update `mychanges.md` with a version bump and short, simple bullets.
    - Commit cleanly on the branch, push to `origin`, and open a PR (or provide the PR link).

@@ -90,12 +90,26 @@ class MainActivity : SimpleActivity() {
     private var isSearchOpen = mutableStateOf(false)
     private val selectedThreadIds = mutableStateListOf<Long>()
     private val avatarRefreshKey = mutableIntStateOf(0)
+    private val contactsHandler = Handler(Looper.getMainLooper())
+    private var isActivityResumed = false
     @Volatile
     private var contactsDirty = false
     private var contactsObserverRegistered = false
-    private val contactsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
-        override fun onChange(selfChange: Boolean) {
+    private val refreshContactsRunnable = Runnable {
+        if (isActivityResumed) {
+            refreshContactsAndAvatars()
+        } else {
             contactsDirty = true
+        }
+    }
+    private val contactsObserver = object : ContentObserver(contactsHandler) {
+        override fun onChange(selfChange: Boolean) {
+            contactsHandler.removeCallbacks(refreshContactsRunnable)
+            if (isActivityResumed) {
+                contactsHandler.postDelayed(refreshContactsRunnable, 200L)
+            } else {
+                contactsDirty = true
+            }
         }
     }
 
@@ -125,7 +139,7 @@ class MainActivity : SimpleActivity() {
         if (!contactsObserverRegistered && hasPermission(PERMISSION_READ_CONTACTS)) {
             try {
                 contentResolver.registerContentObserver(
-                    ContactsContract.Contacts.CONTENT_URI,
+                    ContactsContract.AUTHORITY_URI,
                     true,
                     contactsObserver,
                 )
@@ -138,6 +152,7 @@ class MainActivity : SimpleActivity() {
 
     override fun onResume() {
         super.onResume()
+        isActivityResumed = true
         checkShortcut()
         bus = EventBus.getDefault()
         try {
@@ -145,24 +160,35 @@ class MainActivity : SimpleActivity() {
         } catch (_: Exception) {}
         registerContactsObserverIfNeeded()
         if (contactsDirty && hasPermission(PERMISSION_READ_CONTACTS)) {
-            contactsDirty = false
-            MessagingCache.namePhoto.evictAll()
-            avatarRefreshKey.intValue++
-            if (allLoadedConversations.isNotEmpty()) {
-                getNewConversations(ArrayList(allLoadedConversations))
-            }
+            refreshContactsAndAvatars()
         }
         if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
             searchTextChanged(lastSearchedText.value)
         }
     }
 
+    private fun refreshContactsAndAvatars() {
+        if (!isFinishing && !isDestroyed && hasPermission(PERMISSION_READ_CONTACTS)) {
+            contactsDirty = false
+            MessagingCache.namePhoto.evictAll()
+            avatarRefreshKey.intValue++
+            if (allLoadedConversations.isNotEmpty()) {
+                getNewConversations(ArrayList(allLoadedConversations))
+            }
+            if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
+                searchTextChanged(lastSearchedText.value)
+            }
+        }
+    }
+
     override fun onPause() {
+        isActivityResumed = false
         super.onPause()
         storeStateVariables()
     }
 
     override fun onDestroy() {
+        contactsHandler.removeCallbacks(refreshContactsRunnable)
         super.onDestroy()
         bus?.unregister(this)
         if (contactsObserverRegistered) {
