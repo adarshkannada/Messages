@@ -1,13 +1,13 @@
-### dec 24
+### dec 25
   - v1.11
   - show Contacts app profile pictures in conversation list and search results
   - async Glide loading with tonal colored avatar fallback (Person, Group, or MailOutline)
   - refresh contact photos on resume when READ_CONTACTS is granted
-### dec 24
+### dec 25
   - v1.10
   - added Google Messages-style per-contact tonal avatar colors in conversation list and search results
   - deterministic color assignment per contact/thread identifier with high-contrast light and dark palettes
-### dec 24
+### dec 25
   - v1.9
   - updated `README.md` for sms keeper
   - updated `AGENTS.md` changelog rules
