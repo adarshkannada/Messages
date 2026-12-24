@@ -1,4 +1,8 @@
 ### dec 24
+  - v1.10
+  - added Google Messages-style per-contact tonal avatar colors in conversation list and search results
+  - deterministic color assignment per contact/thread identifier with high-contrast light and dark palettes
+### dec 24
   - v1.9
   - updated `README.md` for sms keeper
   - updated `AGENTS.md` changelog rules
