@@ -1319,17 +1319,24 @@ class MainActivity : SimpleActivity() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Avatar image
+            val isDarkTheme = isSystemInDarkTheme()
+            val avatarKey = conversation.title.ifBlank {
+                conversation.phoneNumber.ifBlank { conversation.threadId.toString() }
+            }
+            val avatarColor = remember(avatarKey, isDarkTheme) {
+                getContactAvatarColor(avatarKey, isDarkTheme)
+            }
             Box(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(avatarColor.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.Person,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = avatarColor.content,
                     modifier = Modifier.size(32.dp)
                 )
             }
@@ -1479,17 +1486,22 @@ class MainActivity : SimpleActivity() {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val isDarkTheme = isSystemInDarkTheme()
+            val avatarKey = result.title.ifBlank { result.threadId.toString() }
+            val avatarColor = remember(avatarKey, isDarkTheme) {
+                getContactAvatarColor(avatarKey, isDarkTheme)
+            }
             Box(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(avatarColor.background),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     Icons.Default.MailOutline,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = avatarColor.content
                 )
             }
 
