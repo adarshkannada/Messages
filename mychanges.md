@@ -1,3 +1,7 @@
+### dec 24
+  - v1.8
+  - refactored OTP detection in `OtpHelper.kt` to use intent gate + candidate extraction + candidate scoring (fixes missed OTPs with intervening words like `JK-TPTBLJ-S`, decimal amounts like `Rs.123.19`, `G-123456` Google format, `Use X as your OTP`, `Enter X to verify`, multiline OTPs, and spaced/hyphenated 6–8 digit codes)
+  - improved false-positive filtering (rejects currency amounts, card/account/order/ref/txn numbers, dates, URLs, and promo/coupon/referral/postal/zip codes)
 ### dec 23
   - v1.7
   - clickable URL hyperlinks in chat threads (opens in default web browser, http/https only, with selection mode handling)
