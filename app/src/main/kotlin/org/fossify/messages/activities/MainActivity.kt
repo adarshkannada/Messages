@@ -85,6 +85,7 @@ class MainActivity : SimpleActivity() {
     private val searchResultsStateList = mutableStateListOf<SearchResult>()
     private var isSearchOpen = mutableStateOf(false)
     private val selectedThreadIds = mutableStateListOf<Long>()
+    private val avatarRefreshKey = mutableIntStateOf(0)
 
     private var storedTextColor = 0
     private var storedFontSize = 0
@@ -114,6 +115,13 @@ class MainActivity : SimpleActivity() {
         try {
             bus!!.register(this)
         } catch (_: Exception) {}
+        if (hasPermission(PERMISSION_READ_CONTACTS)) {
+            MessagingCache.namePhoto.evictAll()
+            avatarRefreshKey.intValue++
+            if (allLoadedConversations.isNotEmpty()) {
+                getNewConversations(ArrayList(allLoadedConversations))
+            }
+        }
         if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
             searchTextChanged(lastSearchedText.value)
         }
@@ -1319,27 +1327,15 @@ class MainActivity : SimpleActivity() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Avatar image
-            val isDarkTheme = isSystemInDarkTheme()
             val avatarKey = conversation.title.ifBlank {
                 conversation.phoneNumber.ifBlank { conversation.threadId.toString() }
             }
-            val avatarColor = remember(avatarKey, isDarkTheme) {
-                getContactAvatarColor(avatarKey, isDarkTheme)
-            }
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(avatarColor.background),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
-                    tint = avatarColor.content,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+            ContactAvatar(
+                photoUri = conversation.photoUri,
+                avatarKey = avatarKey,
+                isGroup = conversation.isGroupConversation,
+                refreshKey = avatarRefreshKey.intValue,
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -1486,24 +1482,18 @@ class MainActivity : SimpleActivity() {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val isDarkTheme = isSystemInDarkTheme()
             val avatarKey = result.title.ifBlank { result.threadId.toString() }
-            val avatarColor = remember(avatarKey, isDarkTheme) {
-                getContactAvatarColor(avatarKey, isDarkTheme)
+            val effectivePhotoUri = result.photoUri.ifBlank {
+                conversationsStateList.firstOrNull { it.threadId == result.threadId }?.photoUri ?: ""
             }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(avatarColor.background),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.MailOutline,
-                    contentDescription = null,
-                    tint = avatarColor.content
-                )
-            }
+            ContactAvatar(
+                photoUri = effectivePhotoUri,
+                avatarKey = avatarKey,
+                size = 48.dp,
+                iconSize = 24.dp,
+                refreshKey = avatarRefreshKey.intValue,
+                fallbackIcon = Icons.Default.MailOutline,
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
