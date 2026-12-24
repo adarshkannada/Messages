@@ -2,6 +2,16 @@
 
 Follow these rules for every change made in this repository:
 
+## Mandatory Spec-First Workflow (Before Every Change)
+
+Every time you are asked to implement a feature, bug fix, refactor, or any code change, you **MUST** first activate and follow the [`spec-driven-change`](.agents/skills/spec-driven-change/SKILL.md) skill:
+
+1. **Analyze the requirement & perform static analysis** of the affected codebase.
+2. **Ask clarifying questions** covering missing details, gaps, edge cases, and improvements before writing code.
+3. **Write a detailed spec** into `/specs/` containing: **Requirement**, **Solution**, **Design**, **Implementation Plan**, **Test Plan**, and **Validation Plan**.
+4. **Wait for explicit user approval** of the spec before modifying production code.
+5. **Implement strictly following the approved spec**, then complete the mandatory post-change workflow below.
+
 ## Mandatory Workflow After Every Change
 
 1. **Branch from latest `main`** — Fetch `origin` and check out a new branch from `origin/main` before committing new work.
