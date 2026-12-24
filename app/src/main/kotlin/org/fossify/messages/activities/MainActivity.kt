@@ -6,10 +6,14 @@ import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.database.ContentObserver
 import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.ContactsContract
 import android.provider.Telephony
 import android.text.TextUtils
 import androidx.activity.compose.BackHandler
@@ -85,6 +89,29 @@ class MainActivity : SimpleActivity() {
     private val searchResultsStateList = mutableStateListOf<SearchResult>()
     private var isSearchOpen = mutableStateOf(false)
     private val selectedThreadIds = mutableStateListOf<Long>()
+    private val avatarRefreshKey = mutableIntStateOf(0)
+    private val contactsHandler = Handler(Looper.getMainLooper())
+    private var isActivityResumed = false
+    @Volatile
+    private var contactsDirty = false
+    private var contactsObserverRegistered = false
+    private val refreshContactsRunnable = Runnable {
+        if (isActivityResumed) {
+            refreshContactsAndAvatars()
+        } else {
+            contactsDirty = true
+        }
+    }
+    private val contactsObserver = object : ContentObserver(contactsHandler) {
+        override fun onChange(selfChange: Boolean) {
+            contactsHandler.removeCallbacks(refreshContactsRunnable)
+            if (isActivityResumed) {
+                contactsHandler.postDelayed(refreshContactsRunnable, 200L)
+            } else {
+                contactsDirty = true
+            }
+        }
+    }
 
     private var storedTextColor = 0
     private var storedFontSize = 0
@@ -105,28 +132,69 @@ class MainActivity : SimpleActivity() {
         clearAllMessagesIfNeeded {
             loadMessages()
         }
+        registerContactsObserverIfNeeded()
+    }
+
+    private fun registerContactsObserverIfNeeded() {
+        if (!contactsObserverRegistered && hasPermission(PERMISSION_READ_CONTACTS)) {
+            try {
+                contentResolver.registerContentObserver(
+                    ContactsContract.AUTHORITY_URI,
+                    true,
+                    contactsObserver,
+                )
+                contactsObserverRegistered = true
+            } catch (_: SecurityException) {
+                // Permission revoked between check and registration
+            }
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        isActivityResumed = true
         checkShortcut()
         bus = EventBus.getDefault()
         try {
             bus!!.register(this)
         } catch (_: Exception) {}
+        registerContactsObserverIfNeeded()
+        if (contactsDirty && hasPermission(PERMISSION_READ_CONTACTS)) {
+            refreshContactsAndAvatars()
+        }
         if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
             searchTextChanged(lastSearchedText.value)
         }
     }
 
+    private fun refreshContactsAndAvatars() {
+        if (!isFinishing && !isDestroyed && hasPermission(PERMISSION_READ_CONTACTS)) {
+            contactsDirty = false
+            MessagingCache.namePhoto.evictAll()
+            avatarRefreshKey.intValue++
+            if (allLoadedConversations.isNotEmpty()) {
+                getNewConversations(ArrayList(allLoadedConversations))
+            }
+            if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
+                searchTextChanged(lastSearchedText.value)
+            }
+        }
+    }
+
     override fun onPause() {
+        isActivityResumed = false
         super.onPause()
         storeStateVariables()
     }
 
     override fun onDestroy() {
+        contactsHandler.removeCallbacks(refreshContactsRunnable)
         super.onDestroy()
         bus?.unregister(this)
+        if (contactsObserverRegistered) {
+            contentResolver.unregisterContentObserver(contactsObserver)
+            contactsObserverRegistered = false
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -289,7 +357,9 @@ class MainActivity : SimpleActivity() {
 
             val allConversations = conversationsDB.getNonArchived() as ArrayList<Conversation>
             runOnUiThread {
-                setupConversations(allConversations)
+                if (!isFinishing && !isDestroyed) {
+                    setupConversations(allConversations)
+                }
             }
 
             if (config.appRunCount == 1) {
@@ -1153,9 +1223,17 @@ class MainActivity : SimpleActivity() {
                         )
                     }
                 } else {
+                    val photoUriByThreadId by remember {
+                        derivedStateOf {
+                            conversationsStateList.associate { it.threadId to it.photoUri }
+                        }
+                    }
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         items(searchResultsStateList) { result ->
-                            SearchResultItem(result = result) {
+                            SearchResultItem(
+                                result = result,
+                                fallbackPhotoUri = photoUriByThreadId[result.threadId].orEmpty(),
+                            ) {
                                 scope.launch { searchBarState.animateToCollapsed() }
                                 Intent(context, ThreadActivity::class.java).apply {
                                     putExtra(THREAD_ID, result.threadId)
@@ -1319,27 +1397,15 @@ class MainActivity : SimpleActivity() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Avatar image
-            val isDarkTheme = isSystemInDarkTheme()
             val avatarKey = conversation.title.ifBlank {
                 conversation.phoneNumber.ifBlank { conversation.threadId.toString() }
             }
-            val avatarColor = remember(avatarKey, isDarkTheme) {
-                getContactAvatarColor(avatarKey, isDarkTheme)
-            }
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(avatarColor.background),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = null,
-                    tint = avatarColor.content,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+            ContactAvatar(
+                photoUri = conversation.photoUri,
+                avatarKey = avatarKey,
+                isGroup = conversation.isGroupConversation,
+                refreshKey = avatarRefreshKey.intValue,
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -1477,6 +1543,7 @@ class MainActivity : SimpleActivity() {
     @Composable
     private fun SearchResultItem(
         result: SearchResult,
+        fallbackPhotoUri: String = "",
         onClick: () -> Unit
     ) {
         Row(
@@ -1486,24 +1553,16 @@ class MainActivity : SimpleActivity() {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val isDarkTheme = isSystemInDarkTheme()
             val avatarKey = result.title.ifBlank { result.threadId.toString() }
-            val avatarColor = remember(avatarKey, isDarkTheme) {
-                getContactAvatarColor(avatarKey, isDarkTheme)
-            }
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(avatarColor.background),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Default.MailOutline,
-                    contentDescription = null,
-                    tint = avatarColor.content
-                )
-            }
+            val effectivePhotoUri = result.photoUri.ifBlank { fallbackPhotoUri }
+            ContactAvatar(
+                photoUri = effectivePhotoUri,
+                avatarKey = avatarKey,
+                size = 48.dp,
+                iconSize = 24.dp,
+                refreshKey = avatarRefreshKey.intValue,
+                fallbackIcon = Icons.Default.MailOutline,
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
