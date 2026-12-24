@@ -6,10 +6,14 @@ import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
+import android.database.ContentObserver
 import android.graphics.drawable.Icon
 import android.graphics.drawable.LayerDrawable
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.ContactsContract
 import android.provider.Telephony
 import android.text.TextUtils
 import androidx.activity.compose.BackHandler
@@ -86,6 +90,14 @@ class MainActivity : SimpleActivity() {
     private var isSearchOpen = mutableStateOf(false)
     private val selectedThreadIds = mutableStateListOf<Long>()
     private val avatarRefreshKey = mutableIntStateOf(0)
+    @Volatile
+    private var contactsDirty = false
+    private var contactsObserverRegistered = false
+    private val contactsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            contactsDirty = true
+        }
+    }
 
     private var storedTextColor = 0
     private var storedFontSize = 0
@@ -106,6 +118,22 @@ class MainActivity : SimpleActivity() {
         clearAllMessagesIfNeeded {
             loadMessages()
         }
+        registerContactsObserverIfNeeded()
+    }
+
+    private fun registerContactsObserverIfNeeded() {
+        if (!contactsObserverRegistered && hasPermission(PERMISSION_READ_CONTACTS)) {
+            try {
+                contentResolver.registerContentObserver(
+                    ContactsContract.Contacts.CONTENT_URI,
+                    true,
+                    contactsObserver,
+                )
+                contactsObserverRegistered = true
+            } catch (_: SecurityException) {
+                // Permission revoked between check and registration
+            }
+        }
     }
 
     override fun onResume() {
@@ -115,7 +143,9 @@ class MainActivity : SimpleActivity() {
         try {
             bus!!.register(this)
         } catch (_: Exception) {}
-        if (hasPermission(PERMISSION_READ_CONTACTS)) {
+        registerContactsObserverIfNeeded()
+        if (contactsDirty && hasPermission(PERMISSION_READ_CONTACTS)) {
+            contactsDirty = false
             MessagingCache.namePhoto.evictAll()
             avatarRefreshKey.intValue++
             if (allLoadedConversations.isNotEmpty()) {
@@ -135,6 +165,10 @@ class MainActivity : SimpleActivity() {
     override fun onDestroy() {
         super.onDestroy()
         bus?.unregister(this)
+        if (contactsObserverRegistered) {
+            contentResolver.unregisterContentObserver(contactsObserver)
+            contactsObserverRegistered = false
+        }
     }
 
     @Deprecated("Deprecated in Java")
@@ -297,7 +331,9 @@ class MainActivity : SimpleActivity() {
 
             val allConversations = conversationsDB.getNonArchived() as ArrayList<Conversation>
             runOnUiThread {
-                setupConversations(allConversations)
+                if (!isFinishing && !isDestroyed) {
+                    setupConversations(allConversations)
+                }
             }
 
             if (config.appRunCount == 1) {
@@ -1161,9 +1197,17 @@ class MainActivity : SimpleActivity() {
                         )
                     }
                 } else {
+                    val photoUriByThreadId by remember {
+                        derivedStateOf {
+                            conversationsStateList.associate { it.threadId to it.photoUri }
+                        }
+                    }
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         items(searchResultsStateList) { result ->
-                            SearchResultItem(result = result) {
+                            SearchResultItem(
+                                result = result,
+                                fallbackPhotoUri = photoUriByThreadId[result.threadId].orEmpty(),
+                            ) {
                                 scope.launch { searchBarState.animateToCollapsed() }
                                 Intent(context, ThreadActivity::class.java).apply {
                                     putExtra(THREAD_ID, result.threadId)
@@ -1473,6 +1517,7 @@ class MainActivity : SimpleActivity() {
     @Composable
     private fun SearchResultItem(
         result: SearchResult,
+        fallbackPhotoUri: String = "",
         onClick: () -> Unit
     ) {
         Row(
@@ -1483,9 +1528,7 @@ class MainActivity : SimpleActivity() {
             verticalAlignment = Alignment.CenterVertically
         ) {
             val avatarKey = result.title.ifBlank { result.threadId.toString() }
-            val effectivePhotoUri = result.photoUri.ifBlank {
-                conversationsStateList.firstOrNull { it.threadId == result.threadId }?.photoUri ?: ""
-            }
+            val effectivePhotoUri = result.photoUri.ifBlank { fallbackPhotoUri }
             ContactAvatar(
                 photoUri = effectivePhotoUri,
                 avatarKey = avatarKey,

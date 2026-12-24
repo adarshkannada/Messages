@@ -1,5 +1,7 @@
 package org.fossify.messages.helpers
 
+import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -12,9 +14,11 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +51,7 @@ fun ContactAvatar(
     fallbackIcon: ImageVector = Icons.Default.Person,
 ) {
     val isDarkTheme = isSystemInDarkTheme()
-    val avatarColor = remember(avatarKey, isDarkTheme) {
+    val (backgroundColor, contentColor) = remember(avatarKey, isDarkTheme) {
         getContactAvatarColor(avatarKey, isDarkTheme)
     }
 
@@ -55,13 +59,12 @@ fun ContactAvatar(
     val appContext = remember(context) { context.applicationContext }
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
 
-    val imageBitmap by produceState<ImageBitmap?>(
-        initialValue = null,
-        key1 = photoUri,
-        key2 = sizePx,
-        key3 = refreshKey,
-    ) {
-        value = if (photoUri.isBlank() || sizePx <= 0) {
+    // Keyed on photoUri so switching contacts clears stale imagery immediately,
+    // while refreshKey updates keep the previous photo visible until reload completes.
+    var imageBitmap by remember(photoUri) { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(photoUri, sizePx, refreshKey) {
+        imageBitmap = if (photoUri.isBlank() || (sizePx <= 0)) {
             null
         } else {
             loadContactPhotoBitmap(
@@ -77,7 +80,7 @@ fun ContactAvatar(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(avatarColor.background),
+            .background(backgroundColor),
         contentAlignment = Alignment.Center,
     ) {
         val bitmap = imageBitmap
@@ -92,7 +95,7 @@ fun ContactAvatar(
             Icon(
                 imageVector = if (isGroup) Icons.Default.Group else fallbackIcon,
                 contentDescription = null,
-                tint = avatarColor.content,
+                tint = contentColor,
                 modifier = Modifier.size(iconSize),
             )
         }
@@ -100,12 +103,12 @@ fun ContactAvatar(
 }
 
 private suspend fun loadContactPhotoBitmap(
-    appContext: android.content.Context,
+    appContext: Context,
     photoUri: String,
     sizePx: Int,
     refreshKey: Int,
 ): ImageBitmap? = withContext(Dispatchers.IO) {
-    var futureTarget: FutureTarget<android.graphics.Bitmap>? = null
+    var futureTarget: FutureTarget<Bitmap>? = null
     try {
         val options = RequestOptions()
             .centerCrop()
@@ -116,7 +119,10 @@ private suspend fun loadContactPhotoBitmap(
             .load(photoUri)
             .apply(options)
             .submit(sizePx, sizePx)
-        futureTarget.get().asImageBitmap()
+        val pooledBitmap = futureTarget.get()
+        // Copy out of Glide's BitmapPool before clearing the target in finally
+        // so Compose never draws a recycled or overwritten bitmap.
+        pooledBitmap.copy(pooledBitmap.config ?: Bitmap.Config.ARGB_8888, false)?.asImageBitmap()
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
