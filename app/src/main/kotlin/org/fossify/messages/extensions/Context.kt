@@ -425,10 +425,11 @@ fun Context.getConversations(
                     phoneNumbers.first()
                 ) else ""
             val isGroupConversation = phoneNumbers.size > 1
-            val read = cursor.getIntValue(Threads.READ) == 1
+            val providerRead = cursor.getIntValue(Threads.READ) == 1
             val archived =
                 if (archiveAvailable) cursor.getIntValue(Threads.ARCHIVED) == 1 else false
-            val unreadCount = if (!read) unreadMap[id] ?: 0 else 0
+            val unreadCount = if (!providerRead) unreadMap[id] ?: 0 else 0
+            val read = providerRead || unreadCount == 0
             val conversation = Conversation(
                 threadId = id,
                 snippet = snippet,
