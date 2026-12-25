@@ -203,7 +203,7 @@
 
         <receiver android:name=".receivers.MarkAsReadReceiver" android:enabled="true" android:exported="true">
             <intent-filter>
-                <action android:name="org.fossify.messages.action.mark_as_read" />
+                <action android:name="com.smskeeper.action.mark_as_read" />
             </intent-filter>
         </receiver>
 
@@ -211,13 +211,13 @@
 
         <receiver android:name=".receivers.DirectReplyReceiver" android:enabled="true" android:exported="true">
             <intent-filter>
-                <action android:name="org.fossify.messages.action.reply" />
+                <action android:name="com.smskeeper.action.reply" />
             </intent-filter>
         </receiver>
 
         <receiver android:name=".receivers.DeleteSmsReceiver" android:enabled="true" android:exported="true">
             <intent-filter>
-                <action android:name="org.fossify.messages.action.delete" />
+                <action android:name="com.smskeeper.action.delete" />
             </intent-filter>
         </receiver>
 
