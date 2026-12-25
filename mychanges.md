@@ -1,3 +1,7 @@
+### dec 25 - v1.12
+  - fixed stale category tab unread dots that stayed visible after reading messages
+  - reset `unread_count` to 0 when marking a conversation read in Room
+  - aligned category dots, Unread filter, and conversation badges on one unread check
 ### dec 25 - v1.11
   - show Contacts app profile pictures in conversation list and search results
   - async Glide loading with tonal colored avatar fallback (Person, Group, or MailOutline)

@@ -539,6 +539,9 @@ class MainActivity : SimpleActivity() {
         }
     }
 
+    private fun isConversationUnread(conversation: Conversation): Boolean =
+        !conversation.read && conversation.unreadCount > 0
+
     private fun isFinancial(conversation: Conversation): Boolean {
         val text = (conversation.snippet + " " + conversation.title).lowercase()
         val financialKeywords = listOf(
@@ -674,7 +677,7 @@ class MainActivity : SimpleActivity() {
                 val pinned = config.pinnedConversations
                 when (currentFilter) {
                     ConversationFilter.ALL -> list
-                    ConversationFilter.UNREAD -> list.filter { !it.read || it.unreadCount > 0 }
+                    ConversationFilter.UNREAD -> list.filter { isConversationUnread(it) }
                     ConversationFilter.FAVOURITES -> list.filter { pinned.contains(it.threadId.toString()) }
                     ConversationFilter.GROUP -> list.filter { it.isGroupConversation }
                 }
@@ -683,24 +686,24 @@ class MainActivity : SimpleActivity() {
 
         val hasUnreadPersonal = remember {
             derivedStateOf {
-                sortedConversations.value.any { isPersonal(it) && (!it.read || it.unreadCount > 0) }
+                sortedConversations.value.any { isPersonal(it) && isConversationUnread(it) }
             }
         }
         val hasUnreadFinancial = remember {
             derivedStateOf {
-                sortedConversations.value.any { isFinancial(it) && (!it.read || it.unreadCount > 0) }
+                sortedConversations.value.any { isFinancial(it) && isConversationUnread(it) }
             }
         }
         val hasUnreadOthers = remember {
             derivedStateOf {
-                sortedConversations.value.any { !isPersonal(it) && !isFinancial(it) && (!it.read || it.unreadCount > 0) }
+                sortedConversations.value.any { !isPersonal(it) && !isFinancial(it) && isConversationUnread(it) }
             }
         }
         val hasUnreadReminders = remember {
             derivedStateOf {
                 val reminderThreadIds = remindersStateList.mapNotNull { it.smsThreadId }.toSet()
                 reminderThreadIds.isNotEmpty() && sortedConversations.value.any {
-                    it.threadId in reminderThreadIds && (!it.read || it.unreadCount > 0)
+                    it.threadId in reminderThreadIds && isConversationUnread(it)
                 }
             }
         }
@@ -1437,7 +1440,7 @@ class MainActivity : SimpleActivity() {
                     Text(
                         text = timeStr,
                         fontSize = 12.sp,
-                        color = if (conversation.unreadCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (isConversationUnread(conversation)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -1470,7 +1473,7 @@ class MainActivity : SimpleActivity() {
                             )
                         }
 
-                        if (conversation.unreadCount > 0) {
+                        if (isConversationUnread(conversation)) {
                             Box(
                                 modifier = Modifier
                                     .size(20.dp)
