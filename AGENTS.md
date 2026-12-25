@@ -21,12 +21,12 @@ Every time you are asked to implement a feature, bug fix, refactor, or any code 
 5. **Live test (mandatory for every new change and fix)** — After every new feature, bug fix, or code-review fix, build, install, and live-test the **exact changed behavior and affected edge cases** on the connected emulator/device (e.g., `emulator-5554`). A simple smoke-launch is **not** enough: exercise the real end-to-end user flows, verify screenshots/UI state (including light & dark modes when UI changes), check `logcat` for errors or crashes, and re-test after any subsequent edit.
 6. **Fix issues** — Immediately fix any defects or issues uncovered during testing, code review, or live testing, then rebuild and re-run live tests.
 7. **Prevent regressions** — Do not break existing functionality while implementing new features or fixes. Keep changes minimal, scoped, and consistent with the existing architecture. Re-test affected neighboring flows after fixes.
-8. **Update changelog** — Always keep `mychanges.md` up to date once a feature or bug fix is complete. Every entry must include an appropriate release version (bumping the latest version, e.g., `v1.8` → `v1.9`) and a short, simple bullet list of changes — no long sentences.
+8. **Update changelog** — Always keep `mychanges.md` up to date once a feature or bug fix is complete. Every new entry must be added at the top using the heading format `### <mon dd> - v<major>.<minor>` (lowercase 3-letter month, day, and bumped version — e.g., `### dec 25 - v1.12`), followed by a short, simple bullet list of changes (no separate version bullet, no long sentences).
 9. **Commit and create PR** — Stage only intended files, commit cleanly on the new branch, push to `origin`, and open a pull request (or provide the GitHub PR creation link if `gh` is unavailable).
 
 ## Project Notes
 
 - Main UI screens (`MainActivity.kt`, `ThreadActivity.kt`) use **Jetpack Compose** and Material 3. Legacy XML layouts (`item_message.xml`, `ThreadAdapter.kt`) still exist but are not used by the Compose `ThreadActivity`.
 - There are currently no `src/test` or `src/androidTest` automated test suites configured in `:app`; rely on Gradle builds, static checks, and live device/emulator testing.
-- Always keep `mychanges.md` up to date for every completed feature or bug fix (with a version bump and short, simple bullets).
+- Always keep `mychanges.md` up to date for every completed feature or bug fix using heading format `### <mon dd> - v<major>.<minor>` (e.g., `### dec 25 - v1.12`) with short, simple bullets. Do **not** use a date-only heading or put the version as a bullet item.
 - App launcher name is `sms keeper` (configured in `app/build.gradle.kts` via `resValue("string", "app_launcher_name", "sms keeper")` and resource `strings.xml` files).
