@@ -63,6 +63,6 @@ Once the user approves:
    - Live-test on the connected emulator/device after **every** new change and fix (including review fixes) — exercise the exact changed behavior and edge cases from the Test Plan, not just a smoke-launch, and inspect screenshots/UI state and `logcat`.
    - Rebuild and re-run live tests after any fix uncovered during testing.
    - Prevent regressions in neighboring flows.
-   - Update `mychanges.md` with a version bump and short, simple bullets.
+   - For **features and bug fixes only**, update `mychanges.md` at the top with heading `### <mon dd> - v<major>.<minor>` (e.g., `### dec 25 - v1.12`) and short, simple bullets (no date-only heading or separate version bullet). Skip `mychanges.md` for docs-only, rule/skill, or framework/tooling-only changes.
    - Commit cleanly on the branch, push to `origin`, and open a PR (or provide the PR link).
 3. Verify every item in the spec's **Validation Plan** and report results to the user.

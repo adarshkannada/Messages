@@ -58,7 +58,7 @@ Ordered checklist for execution after approval:
 1. [ ] Create branch from latest `origin/main`.
 2. [ ] ...
 3. [ ] ...
-4. [ ] Update `mychanges.md` (bump version, short bullets).
+4. [ ] Update `mychanges.md` (features and bug fixes only; skip docs/framework-only changes — heading `### <mon dd> - v<major>.<minor>`, short bullets).
 
 ## 5. Test Plan
 
@@ -91,5 +91,5 @@ Ordered checklist for execution after approval:
 ### Delivery Checklist
 - [ ] Full `git diff` reviewed.
 - [ ] Defects fixed and re-verified.
-- [ ] `mychanges.md` updated.
+- [ ] `mychanges.md` updated using heading `### <mon dd> - v<major>.<minor>` and short bullets (if feature or bug fix; skipped for docs/framework-only changes).
 - [ ] Committed cleanly, pushed to `origin`, and PR created (or link provided).

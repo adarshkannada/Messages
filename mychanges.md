@@ -1,23 +1,18 @@
-### dec 25
-  - v1.11
+### dec 25 - v1.11
   - show Contacts app profile pictures in conversation list and search results
   - async Glide loading with tonal colored avatar fallback (Person, Group, or MailOutline)
   - refresh contact photos on resume when READ_CONTACTS is granted
-### dec 25
-  - v1.10
+### dec 25 - v1.10
   - added Google Messages-style per-contact tonal avatar colors in conversation list and search results
   - deterministic color assignment per contact/thread identifier with high-contrast light and dark palettes
-### dec 25
-  - v1.9
+### dec 25 - v1.9
   - updated `README.md` for sms keeper
   - updated `AGENTS.md` changelog rules
   - added `scripts/build-signed-apk.ps1` for local signed builds
-### dec 24
-  - v1.8
+### dec 24 - v1.8
   - refactored OTP detection in `OtpHelper.kt` to use intent gate + candidate extraction + candidate scoring (fixes missed OTPs with intervening words like `JK-TPTBLJ-S`, decimal amounts like `Rs.123.19`, `G-123456` Google format, `Use X as your OTP`, `Enter X to verify`, multiline OTPs, and spaced/hyphenated 6–8 digit codes)
   - improved false-positive filtering (rejects currency amounts, card/account/order/ref/txn numbers, dates, URLs, and promo/coupon/referral/postal/zip codes)
-### dec 23
-  - v1.7
+### dec 23 - v1.7
   - clickable URL hyperlinks in chat threads (opens in default web browser, http/https only, with selection mode handling)
   - unread indicator dot across Personal, Financial, Others, and Reminders category tabs
   - select single, multiple, or all messages within a thread and delete selected (with Select All menu/action, checkboxes, and uncluttered selection bar)
@@ -28,17 +23,14 @@
   - new adaptive launcher icon (layered chat bubble with gradient background, round icon, and `evenOdd` monochrome stencil for Material You and third-party icon packs)
   - highlight OTP in incoming SMS notifications with one-tap `Copy <code>` action (sensitive clipboard flag, marks thread read, disables duplicate system smart-action chips)
   - fixed deleted conversations still appearing in search results (refresh search on `onResume` / `RefreshConversations`), fixed refresh race condition in `askConfirmDelete()`, and fixed confirmation dialog count (`1 conversation`)
-### may 26
-  - v1.6
+### may 26 - v1.6
   - create auto/manual reminder from SMS
   - link sms to reminder
   - reminder section introduced
-### may 26
-  - v1.5
+### may 26 - v1.5
   - minor defect fix
   
-### may 26
-  - v1.4
+### may 26 - v1.4
   - migrate UI to jetpack compose
   - UI is now inspired by whatsapp
   - Each section has All, unread filters
