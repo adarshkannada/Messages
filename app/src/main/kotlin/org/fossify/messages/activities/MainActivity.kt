@@ -51,7 +51,6 @@ import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.PermissionRequiredDialog
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
-import org.fossify.commons.models.FAQItem
 import org.fossify.commons.models.Release
 import org.fossify.messages.BuildConfig
 import org.fossify.messages.R
@@ -124,7 +123,6 @@ class MainActivity : SimpleActivity() {
     @SuppressLint("InlinedApi")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        appLaunched(BuildConfig.APPLICATION_ID)
 
         setContent {
             MessagesTheme {
@@ -493,43 +491,6 @@ class MainActivity : SimpleActivity() {
         startActivity(Intent(applicationContext, SettingsActivity::class.java))
     }
 
-    private fun launchAbout() {
-        val licenses = LICENSE_EVENT_BUS or LICENSE_SMS_MMS or LICENSE_INDICATOR_FAST_SCROLL
-
-        val faqItems = arrayListOf(
-            FAQItem(title = R.string.faq_2_title, text = R.string.faq_2_text),
-            FAQItem(title = R.string.faq_3_title, text = R.string.faq_3_text),
-            FAQItem(title = R.string.faq_4_title, text = R.string.faq_4_text),
-            FAQItem(
-                title = org.fossify.commons.R.string.faq_9_title_commons,
-                text = org.fossify.commons.R.string.faq_9_text_commons
-            )
-        )
-
-        if (!resources.getBoolean(org.fossify.commons.R.bool.hide_google_relations)) {
-            faqItems.add(
-                FAQItem(
-                    title = org.fossify.commons.R.string.faq_2_title_commons,
-                    text = org.fossify.commons.R.string.faq_2_text_commons
-                )
-            )
-            faqItems.add(
-                FAQItem(
-                    title = org.fossify.commons.R.string.faq_6_title_commons,
-                    text = org.fossify.commons.R.string.faq_6_text_commons
-                )
-            )
-        }
-
-        startAboutActivity(
-            appNameId = R.string.app_name,
-            licenseMask = licenses,
-            versionName = BuildConfig.VERSION_NAME,
-            faqItems = faqItems,
-            showFAQBeforeMail = true
-        )
-    }
-
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun refreshConversations(@Suppress("unused") event: Events.RefreshConversations) {
         initMessenger()
@@ -627,6 +588,7 @@ class MainActivity : SimpleActivity() {
         var currentTab by rememberSaveable { mutableStateOf(Tab.PERSONAL) }
         var currentFilter by remember { mutableStateOf(ConversationFilter.ALL) }
         var isMenuSheetOpen by remember { mutableStateOf(false) }
+        var isAboutDialogOpen by remember { mutableStateOf(false) }
         var isAddReminderDialogOpen by remember { mutableStateOf(false) }
         val remindersStateList = remember { mutableStateListOf<Reminder>() }
         var remindersLoaded by remember { mutableStateOf(false) }
@@ -1020,11 +982,15 @@ class MainActivity : SimpleActivity() {
                         leadingContent = { Icon(Icons.Default.Info, contentDescription = null) },
                         modifier = Modifier.clickable {
                             isMenuSheetOpen = false
-                            launchAbout()
+                            isAboutDialogOpen = true
                         }
                     )
                 }
             }
+        }
+
+        if (isAboutDialogOpen) {
+            AboutDialog(onDismiss = { isAboutDialogOpen = false })
         }
 
         if (isAddReminderDialogOpen) {
@@ -1043,6 +1009,46 @@ class MainActivity : SimpleActivity() {
                 }
             )
         }
+    }
+
+    @Composable
+    private fun AboutDialog(onDismiss: () -> Unit) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            icon = {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(
+                    text = getString(R.string.app_launcher_name),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Version ${BuildConfig.VERSION_NAME}",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "Independent SMS manager with smart categorization, quick OTP copy, and automatic bill and ticket reminders.",
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(getString(org.fossify.commons.R.string.ok))
+                }
+            }
+        )
     }
 
     @Composable

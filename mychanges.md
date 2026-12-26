@@ -1,3 +1,7 @@
+### dec 26 - v1.14
+  - removed Fossify fake-version/sideloading dialog (`appLaunched` call) on app launch
+  - replaced Fossify `AboutActivity` with a clean Material 3 Compose `AboutDialog` for `sms keeper`
+  - removed `org.fossify.contacts` package queries/routing and FossifyOrg comment URL
 ### dec 26 - v1.13
   - expanded automatic reminders for credit card, broadband, mobile recharge, electricity, gas, water, DTH, insurance, and EMI SMS
   - added strict multi-format date parsing with 9:00 AM default time for date-only bills while preserving explicit travel/movie times
