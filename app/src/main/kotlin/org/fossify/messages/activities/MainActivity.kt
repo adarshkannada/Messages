@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -623,7 +624,7 @@ class MainActivity : SimpleActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun MainScreen() {
-        var currentTab by remember { mutableStateOf(Tab.PERSONAL) }
+        var currentTab by rememberSaveable { mutableStateOf(Tab.PERSONAL) }
         var currentFilter by remember { mutableStateOf(ConversationFilter.ALL) }
         var isMenuSheetOpen by remember { mutableStateOf(false) }
         var isAddReminderDialogOpen by remember { mutableStateOf(false) }
@@ -881,11 +882,7 @@ class MainActivity : SimpleActivity() {
                                     items = remindersStateList,
                                     key = { it.id ?: "${it.title}_${it.dueDate}_${it.smsId}" }
                                 ) { reminder ->
-                                    val sourceTitle = remember(reminder.smsThreadId, conversationsStateList.size) {
-                                        reminder.smsThreadId?.let { tid ->
-                                            conversationsStateList.find { it.threadId == tid }?.title
-                                        }
-                                    }
+                                    val sourceTitle = conversationsStateList.find { it.threadId == reminder.smsThreadId }?.title
                                     ReminderCard(
                                         reminder = reminder,
                                         sourceSender = sourceTitle,
@@ -1570,17 +1567,20 @@ class MainActivity : SimpleActivity() {
 
         val lowerTitle = remember(reminder.title) { reminder.title.lowercase(Locale.ENGLISH) }
         val categoryIcon = remember(lowerTitle) {
+            fun hasWord(word: String): Boolean =
+                Regex("\\b${Regex.escape(word)}\\b").containsMatchIn(lowerTitle)
+
             when {
                 lowerTitle.contains("credit card") -> Icons.Default.CreditCard
                 lowerTitle.contains("broadband") || lowerTitle.contains("fiber") || lowerTitle.contains("wifi") || lowerTitle.contains("internet") -> Icons.Default.Wifi
-                lowerTitle.contains("mobile") || lowerTitle.contains("recharge") || lowerTitle.contains("plan") -> Icons.Default.PhoneAndroid
-                lowerTitle.contains("electricity") || lowerTitle.contains("power") -> Icons.Default.Bolt
-                lowerTitle.contains("gas") -> Icons.Default.LocalGasStation
-                lowerTitle.contains("water") -> Icons.Default.WaterDrop
-                lowerTitle.contains("dth") || lowerTitle.contains("tv") -> Icons.Default.Tv
-                lowerTitle.contains("insurance") || lowerTitle.contains("emi") || lowerTitle.contains("loan") -> Icons.Default.AccountBalance
-                lowerTitle.contains("ksrtc") || lowerTitle.contains("bus") -> Icons.Default.DirectionsBus
-                lowerTitle.contains("train") || lowerTitle.contains("pnr") -> Icons.Default.Train
+                lowerTitle.contains("mobile") || lowerTitle.contains("recharge") || hasWord("plan") -> Icons.Default.PhoneAndroid
+                lowerTitle.contains("electricity") || hasWord("power") -> Icons.Default.Bolt
+                hasWord("gas") -> Icons.Default.LocalGasStation
+                hasWord("water") -> Icons.Default.WaterDrop
+                hasWord("dth") || hasWord("tv") -> Icons.Default.Tv
+                lowerTitle.contains("insurance") || hasWord("emi") || hasWord("loan") -> Icons.Default.AccountBalance
+                lowerTitle.contains("ksrtc") || hasWord("bus") -> Icons.Default.DirectionsBus
+                lowerTitle.contains("train") || hasWord("pnr") -> Icons.Default.Train
                 lowerTitle.contains("movie") -> Icons.Default.Movie
                 else -> Icons.Default.Notifications
             }

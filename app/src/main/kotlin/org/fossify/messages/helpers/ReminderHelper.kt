@@ -35,7 +35,7 @@ object ReminderHelper {
     private val ordinalPattern = Pattern.compile("\\b(\\d{1,2})(?:st|nd|rd|th)\\b", Pattern.CASE_INSENSITIVE)
 
     private const val dateTokenRegex =
-        "(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2}[\\s-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*(?:[\\s,-]+\\d{2,4})?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2}(?:,?\\s+\\d{2,4})?)"
+        "(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?[\\s-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*(?:[\\s,-]+\\d{2,4})?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{2,4})?)"
 
     private val cueDatePattern = Pattern.compile(
         "(?:next\\s+due\\s+(?:date\\s+)?(?:is\\s+)?(?:on|by)?|due\\s+date\\s*(?:is|:|-)?|due\\s+(?:on|by)|pay(?:able)?\\s+(?:on\\s+or\\s+)?(?:by|before)|last\\s+date\\s+(?:to\\s+pay|for\\s+payment)?\\s*(?:is|:|-)?|expires?\\s+(?:on|by)|expiring\\s+(?:on|by)|expiry\\s+date\\s*(?:is|:|-)?|valid\\s+(?:till|until|upto|up\\s+to)|auto[\\s-]?debit(?:ed)?\\s+(?:on|scheduled\\s+(?:for|on))|on\\s+or\\s+before|renew(?:al)?\\s+(?:due\\s+)?(?:on|by))\\s*[:\\-]?\\s*($dateTokenRegex)",
@@ -59,6 +59,12 @@ object ReminderHelper {
         "total due", "auto-debit", "autodebit", "auto pay", "autopay", "emi",
         "premium", "recharge", "expires", "expiry", "expiring", "renew", "renewal",
         "overdue", "valid till", "validity", "credit card"
+    )
+
+    private val fallbackActionKeywords = listOf(
+        "due", "payable", "pay by", "last date", "expires", "expiry", "expiring",
+        "overdue", "valid till", "validity", "renew", "renewal", "auto-debit",
+        "autodebit", "auto pay", "autopay", "recharge"
     )
 
     private val cardSuffixPattern = Pattern.compile(
@@ -292,7 +298,12 @@ object ReminderHelper {
             parseFlexibleDateAtNineAm(rawDate)?.let { return it }
         }
 
-        // Fallback to any valid date in the bill SMS only if a due/expiry word is present
+        // Fallback to any valid date in the bill SMS only if an explicit action/due keyword is present
+        // (avoids creating bogus reminders from statement-period-generated SMS without a due date).
+        val lower = body.lowercase(Locale.ENGLISH)
+        if (fallbackActionKeywords.none { lower.contains(it) }) {
+            return null
+        }
         val fallbackMatcher = fallbackDatePattern.matcher(body)
         while (fallbackMatcher.find()) {
             val rawDate = fallbackMatcher.group(1)?.trim().orEmpty()
@@ -346,11 +357,12 @@ object ReminderHelper {
 
     private fun matchesProviderAlias(text: String, alias: String): Boolean {
         if (text.isEmpty()) return false
-        return if (alias.length <= 4 && !alias.contains(" ")) {
-            Pattern.compile("\\b${Pattern.quote(alias)}\\b", Pattern.CASE_INSENSITIVE).matcher(text).find()
+        val pattern = if (alias.length <= 4 && !alias.contains(" ")) {
+            "\\b${Pattern.quote(alias)}\\b"
         } else {
-            text.contains(alias)
+            Pattern.quote(alias)
         }
+        return Pattern.compile(pattern, Pattern.CASE_INSENSITIVE).matcher(text).find()
     }
 
     private fun cleanSenderId(sender: String): String {
@@ -419,22 +431,24 @@ object ReminderHelper {
             }
         }
 
+        val now = System.currentTimeMillis()
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
         for (format in dateFormatsWithoutYear) {
-            parseStrictExact(normalized, format)?.let { millis ->
-                val now = System.currentTimeMillis()
-                val cal = Calendar.getInstance().apply {
-                    val currentYear = get(Calendar.YEAR)
-                    timeInMillis = millis
-                    set(Calendar.YEAR, currentYear)
-                    set(Calendar.HOUR_OF_DAY, DEFAULT_REMINDER_HOUR)
-                    set(Calendar.MINUTE, DEFAULT_REMINDER_MINUTE)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                    if (timeInMillis < now - PAST_ROLLOVER_THRESHOLD_MS) {
-                        add(Calendar.YEAR, 1)
+            val formatWithYear = "$format yyyy"
+            for (yearOffset in listOf(0, 1)) {
+                val targetYear = currentYear + yearOffset
+                parseStrictExact("$normalized $targetYear", formatWithYear)?.let { millis ->
+                    val cal = Calendar.getInstance().apply {
+                        timeInMillis = millis
+                        set(Calendar.HOUR_OF_DAY, DEFAULT_REMINDER_HOUR)
+                        set(Calendar.MINUTE, DEFAULT_REMINDER_MINUTE)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    if (yearOffset == 1 || cal.timeInMillis >= now - PAST_ROLLOVER_THRESHOLD_MS) {
+                        return cal.timeInMillis
                     }
                 }
-                return cal.timeInMillis
             }
         }
 
@@ -444,21 +458,21 @@ object ReminderHelper {
     private fun parseDateTimeStrict(dateStr: String, timeStr: String, formats: List<String>): Long? {
         val normalizedDate = normalizeDateText(dateStr)
         val combined = "$normalizedDate ${timeStr.trim()}"
+        val now = System.currentTimeMillis()
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
         for (format in formats) {
-            parseStrictExact(combined, format)?.let { millis ->
-                if (!format.contains("y")) {
-                    val now = System.currentTimeMillis()
-                    val cal = Calendar.getInstance().apply {
-                        val currentYear = get(Calendar.YEAR)
-                        timeInMillis = millis
-                        set(Calendar.YEAR, currentYear)
-                        if (timeInMillis < now - PAST_ROLLOVER_THRESHOLD_MS) {
-                            add(Calendar.YEAR, 1)
+            if (!format.contains("y")) {
+                val formatWithYear = "$format yyyy"
+                for (yearOffset in listOf(0, 1)) {
+                    val targetYear = currentYear + yearOffset
+                    parseStrictExact("$normalizedDate ${timeStr.trim()} $targetYear", formatWithYear)?.let { millis ->
+                        if (yearOffset == 1 || millis >= now - PAST_ROLLOVER_THRESHOLD_MS) {
+                            return millis
                         }
                     }
-                    return cal.timeInMillis
                 }
-                return millis
+            } else {
+                parseStrictExact(combined, format)?.let { return it }
             }
         }
         return null
