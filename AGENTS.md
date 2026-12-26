@@ -30,7 +30,8 @@ Every time you are asked to implement a feature, bug fix, refactor, or any code 
 
 ## Project Notes
 
-- Main UI screens (`MainActivity.kt`, `ThreadActivity.kt`) use **Jetpack Compose** and Material 3. Legacy XML layouts (`item_message.xml`, `ThreadAdapter.kt`) still exist but are not used by the Compose `ThreadActivity`.
+- Read `ARCHITECTURE.md` first for build config, Compose vs. View screens, package map, Room schema info, and the quick "Where to Look" index. Update `ARCHITECTURE.md` only when adding, removing, or moving major components or packages.
+- Main UI screens (`MainActivity.kt`, `ThreadActivity.kt`, `SettingsActivity.kt`) use **Jetpack Compose** and Material 3. Legacy XML layouts (`item_message.xml`, `ThreadAdapter.kt`) still exist but are not used by the Compose `ThreadActivity`.
 - JVM unit tests live under `app/src/test/` (run via `.\gradlew.bat :app:testFossDebugUnitTest`). There are currently no `src/androidTest` instrumented tests; rely on unit tests, Gradle builds, static checks, and live device/emulator testing.
 - Only update `mychanges.md` for completed **features and bug fixes** (skip docs-only, rule/skill, and framework/tooling-only changes). Use heading format `### <mon dd> - v<major>.<minor>` (e.g., `### dec 25 - v1.12`) with short, simple bullets. Do **not** use a date-only heading or put the version as a bullet item.
 - App launcher name is `sms keeper` (configured in `app/build.gradle.kts` via `resValue("string", "app_launcher_name", "sms keeper")` and resource `strings.xml` files).
