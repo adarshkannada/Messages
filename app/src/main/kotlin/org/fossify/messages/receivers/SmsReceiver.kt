@@ -137,7 +137,14 @@ class SmsReceiver : BroadcastReceiver() {
         )
 
         context.messagesDB.insertOrUpdate(message)
-        ReminderHelper.parseAndSaveReminder(context, body, newMessageId, threadId)
+        ReminderHelper.parseAndSaveReminder(
+            context = context,
+            body = body,
+            smsId = newMessageId,
+            threadId = threadId,
+            senderAddress = address,
+            senderName = senderName
+        )
 
         if (context.shouldUnarchive()) {
             context.updateConversationArchivedStatus(threadId, false)

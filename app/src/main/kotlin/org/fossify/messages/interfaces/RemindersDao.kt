@@ -5,7 +5,7 @@ import org.fossify.messages.models.Reminder
 
 @Dao
 interface RemindersDao {
-    @Query("SELECT * FROM reminders ORDER BY due_date ASC")
+    @Query("SELECT * FROM reminders ORDER BY is_completed ASC, due_date ASC")
     fun getAllReminders(): List<Reminder>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -16,6 +16,9 @@ interface RemindersDao {
 
     @Query("DELETE FROM reminders WHERE id = :id")
     fun deleteReminder(id: Long)
+
+    @Query("UPDATE reminders SET is_completed = :isCompleted WHERE id = :id")
+    fun updateCompleted(id: Long, isCompleted: Boolean)
 
     @Query("SELECT * FROM reminders WHERE sms_id = :smsId")
     fun getReminderBySmsId(smsId: Long): Reminder?
