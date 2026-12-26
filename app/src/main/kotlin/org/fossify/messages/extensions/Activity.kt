@@ -8,7 +8,6 @@ import android.provider.ContactsContract
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.getMimeType
 import org.fossify.commons.extensions.hideKeyboard
-import org.fossify.commons.extensions.isPackageInstalled
 import org.fossify.commons.extensions.launchActivityIntent
 import org.fossify.commons.extensions.launchViewContactIntent
 import org.fossify.commons.extensions.showErrorToast
@@ -68,8 +67,9 @@ fun Activity.startContactDetailsIntent(contact: SimpleContact) {
     ensureBackgroundThread {
         val lookupKey = SimpleContactsHelper(this)
             .getContactLookupKey(
-                contactId = contact.rawId.toString()
+                contactId = contact.rawId.toString(),
             )
+        if (lookupKey.isEmpty()) return@ensureBackgroundThread
 
         val publicUri = Uri.withAppendedPath(
             ContactsContract.Contacts.CONTENT_LOOKUP_URI, lookupKey
