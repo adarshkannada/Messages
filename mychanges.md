@@ -1,3 +1,7 @@
+### dec 26 - v1.13
+  - removed Fossify fake-version/sideloading dialog (`appLaunched` call) on app launch
+  - replaced Fossify `AboutActivity` with a clean Material 3 Compose `AboutDialog` for `sms keeper`
+  - removed `org.fossify.contacts` package queries/routing and FossifyOrg comment URL
 ### dec 25 - v1.12
   - fixed stale category tab unread dots that stayed visible after reading messages
   - reset `unread_count` to 0 when marking a conversation read in Room

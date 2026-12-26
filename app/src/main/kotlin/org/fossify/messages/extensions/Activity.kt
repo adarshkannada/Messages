@@ -65,45 +65,18 @@ fun Activity.launchViewIntent(uri: Uri, mimetype: String, filename: String) {
 }
 
 fun Activity.startContactDetailsIntent(contact: SimpleContact) {
-    val simpleContacts = "org.fossify.contacts"
-    val simpleContactsDebug = "org.fossify.contacts.debug"
-    if (
-        contact.rawId > 1000000 &&
-        contact.contactId > 1000000 &&
-        contact.rawId == contact.contactId &&
-        (isPackageInstalled(simpleContacts) || isPackageInstalled(simpleContactsDebug))
-    ) {
-        Intent().apply {
-            action = Intent.ACTION_VIEW
-            putExtra(CONTACT_ID, contact.rawId)
-            putExtra(IS_PRIVATE, true)
-            setPackage(
-                if (isPackageInstalled(simpleContacts)) {
-                    simpleContacts
-                } else {
-                    simpleContactsDebug
-                }
+    ensureBackgroundThread {
+        val lookupKey = SimpleContactsHelper(this)
+            .getContactLookupKey(
+                contactId = contact.rawId.toString()
             )
 
-            setDataAndType(
-                ContactsContract.Contacts.CONTENT_LOOKUP_URI,
-                "vnd.android.cursor.dir/person"
-            )
+        val publicUri = Uri.withAppendedPath(
+            ContactsContract.Contacts.CONTENT_LOOKUP_URI, lookupKey
+        )
 
-            launchActivityIntent(this)
-        }
-    } else {
-        ensureBackgroundThread {
-            val lookupKey = SimpleContactsHelper(this)
-                .getContactLookupKey(
-                    contactId = (contact).rawId.toString()
-                )
-
-            val publicUri = Uri.withAppendedPath(
-                ContactsContract.Contacts.CONTENT_LOOKUP_URI, lookupKey
-            )
-
-            runOnUiThread {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
                 launchViewContactIntent(publicUri)
             }
         }
