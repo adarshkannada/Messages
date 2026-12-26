@@ -31,15 +31,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,6 +92,7 @@ class MainActivity : SimpleActivity() {
     private var isSearchOpen = mutableStateOf(false)
     private val selectedThreadIds = mutableStateListOf<Long>()
     private val avatarRefreshKey = mutableIntStateOf(0)
+    private val remindersRefreshTrigger = mutableIntStateOf(0)
     private val contactsHandler = Handler(Looper.getMainLooper())
     private var isActivityResumed = false
     @Volatile
@@ -163,6 +167,7 @@ class MainActivity : SimpleActivity() {
         if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
             searchTextChanged(lastSearchedText.value)
         }
+        remindersRefreshTrigger.intValue++
     }
 
     private fun refreshContactsAndAvatars() {
@@ -489,6 +494,7 @@ class MainActivity : SimpleActivity() {
     @Subscribe(threadMode = ThreadMode.MAIN)
     fun refreshConversations(@Suppress("unused") event: Events.RefreshConversations) {
         initMessenger()
+        remindersRefreshTrigger.intValue++
         if (isSearchOpen.value && lastSearchedText.value.length >= 2) {
             searchTextChanged(lastSearchedText.value)
         }
@@ -579,7 +585,7 @@ class MainActivity : SimpleActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun MainScreen() {
-        var currentTab by remember { mutableStateOf(Tab.PERSONAL) }
+        var currentTab by rememberSaveable { mutableStateOf(Tab.PERSONAL) }
         var currentFilter by remember { mutableStateOf(ConversationFilter.ALL) }
         var isMenuSheetOpen by remember { mutableStateOf(false) }
         var isAboutDialogOpen by remember { mutableStateOf(false) }
@@ -587,11 +593,11 @@ class MainActivity : SimpleActivity() {
         val remindersStateList = remember { mutableStateListOf<Reminder>() }
         var remindersLoaded by remember { mutableStateOf(false) }
 
-        LaunchedEffect(currentTab) {
-            if (currentTab == Tab.REMINDERS || !remindersLoaded) {
-                ensureBackgroundThread {
-                    val reminders = getMessagesDB().RemindersDao().getAllReminders()
-                    runOnUiThread {
+        LaunchedEffect(currentTab, remindersRefreshTrigger.intValue) {
+            ensureBackgroundThread {
+                val reminders = getMessagesDB().RemindersDao().getAllReminders()
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
                         remindersStateList.clear()
                         remindersStateList.addAll(reminders)
                         remindersLoaded = true
@@ -804,32 +810,84 @@ class MainActivity : SimpleActivity() {
                         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
                     } else if (currentTab == Tab.REMINDERS) {
                         if (remindersStateList.isEmpty()) {
-                            Text(
-                                text = "No reminders found",
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center,
+                                modifier = Modifier.padding(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Notifications,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.size(48.dp)
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Text(
+                                    text = "No reminders yet",
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = "Reminders for bills, credit cards, recharges, and tickets from new SMS will appear here automatically.",
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         } else {
-                            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                                items(remindersStateList, key = { it.id!! }) { reminder ->
-                                    ReminderListItem(reminder = reminder) {
-                                        if (reminder.smsThreadId != null) {
-                                            handleConversationClick(conversationsStateList.find { it.threadId == reminder.smsThreadId }
-                                                ?: Conversation(
-                                                    threadId = reminder.smsThreadId,
-                                                    snippet = "",
-                                                    date = 0,
-                                                    read = true,
-                                                    title = reminder.title,
-                                                    photoUri = "",
-                                                    isGroupConversation = false,
-                                                    phoneNumber = "",
-                                                    isArchived = false,
-                                                    unreadCount = 0
-                                                ))
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(vertical = 8.dp)
+                            ) {
+                                items(
+                                    items = remindersStateList,
+                                    key = { it.id ?: "${it.title}_${it.dueDate}_${it.smsId}" }
+                                ) { reminder ->
+                                    val sourceTitle = conversationsStateList.find { it.threadId == reminder.smsThreadId }?.title
+                                    ReminderCard(
+                                        reminder = reminder,
+                                        sourceSender = sourceTitle,
+                                        onClick = {
+                                            if (reminder.smsThreadId != null && reminder.smsThreadId > 0L) {
+                                                Intent(this@MainActivity, ThreadActivity::class.java).apply {
+                                                    putExtra(THREAD_ID, reminder.smsThreadId)
+                                                    putExtra(THREAD_TITLE, sourceTitle ?: reminder.title)
+                                                    if (reminder.smsId != null && reminder.smsId > 0L) {
+                                                        putExtra(SEARCHED_MESSAGE_ID, reminder.smsId)
+                                                    }
+                                                    startActivity(this)
+                                                }
+                                            }
+                                        },
+                                        onToggleCompleted = {
+                                            val reminderId = reminder.id ?: return@ReminderCard
+                                            val newCompleted = !reminder.isCompleted
+                                            ensureBackgroundThread {
+                                                getMessagesDB().RemindersDao().updateCompleted(reminderId, newCompleted)
+                                                val updated = getMessagesDB().RemindersDao().getAllReminders()
+                                                runOnUiThread {
+                                                    if (!isFinishing && !isDestroyed) {
+                                                        remindersStateList.clear()
+                                                        remindersStateList.addAll(updated)
+                                                    }
+                                                }
+                                            }
+                                        },
+                                        onDelete = {
+                                            val reminderId = reminder.id ?: return@ReminderCard
+                                            ensureBackgroundThread {
+                                                getMessagesDB().RemindersDao().deleteReminder(reminderId)
+                                                val updated = getMessagesDB().RemindersDao().getAllReminders()
+                                                runOnUiThread {
+                                                    if (!isFinishing && !isDestroyed) {
+                                                        remindersStateList.clear()
+                                                        remindersStateList.addAll(updated)
+                                                    }
+                                                }
+                                            }
                                         }
-                                    }
+                                    )
                                 }
                             }
                         }
@@ -1502,49 +1560,239 @@ class MainActivity : SimpleActivity() {
     }
 
     @Composable
-    private fun ReminderListItem(
+    private fun ReminderCard(
         reminder: Reminder,
-        onClick: () -> Unit
+        sourceSender: String?,
+        onClick: () -> Unit,
+        onToggleCompleted: () -> Unit,
+        onDelete: () -> Unit
     ) {
         val dateStr = remember(reminder.dueDate) {
-            SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date(reminder.dueDate))
+            SimpleDateFormat("dd MMM yyyy, h:mm a", Locale.getDefault()).format(Date(reminder.dueDate))
         }
 
-        Row(
+        val lowerTitle = remember(reminder.title) { reminder.title.lowercase(Locale.ENGLISH) }
+        val categoryIcon = remember(lowerTitle) {
+            fun hasWord(word: String): Boolean =
+                Regex("\\b${Regex.escape(word)}\\b").containsMatchIn(lowerTitle)
+
+            when {
+                lowerTitle.contains("credit card") -> Icons.Default.CreditCard
+                lowerTitle.contains("broadband") || lowerTitle.contains("fiber") || lowerTitle.contains("wifi") || lowerTitle.contains("internet") -> Icons.Default.Wifi
+                lowerTitle.contains("mobile") || lowerTitle.contains("recharge") || hasWord("plan") -> Icons.Default.PhoneAndroid
+                lowerTitle.contains("electricity") || hasWord("power") -> Icons.Default.Bolt
+                hasWord("gas") -> Icons.Default.LocalGasStation
+                hasWord("water") -> Icons.Default.WaterDrop
+                hasWord("dth") || hasWord("tv") -> Icons.Default.Tv
+                lowerTitle.contains("insurance") || hasWord("emi") || hasWord("loan") -> Icons.Default.AccountBalance
+                lowerTitle.contains("ksrtc") || hasWord("bus") -> Icons.Default.DirectionsBus
+                lowerTitle.contains("train") || hasWord("pnr") -> Icons.Default.Train
+                lowerTitle.contains("movie") -> Icons.Default.Movie
+                else -> Icons.Default.Notifications
+            }
+        }
+
+        val status = remember(reminder.dueDate, reminder.isCompleted) {
+            if (reminder.isCompleted) {
+                "Completed"
+            } else {
+                val now = System.currentTimeMillis()
+                val dueCal = Calendar.getInstance().apply { timeInMillis = reminder.dueDate }
+                val todayCal = Calendar.getInstance().apply { timeInMillis = now }
+                val sameDay = dueCal.get(Calendar.YEAR) == todayCal.get(Calendar.YEAR) &&
+                    dueCal.get(Calendar.DAY_OF_YEAR) == todayCal.get(Calendar.DAY_OF_YEAR)
+                val tomorrowCal = (todayCal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+                val isTomorrow = dueCal.get(Calendar.YEAR) == tomorrowCal.get(Calendar.YEAR) &&
+                    dueCal.get(Calendar.DAY_OF_YEAR) == tomorrowCal.get(Calendar.DAY_OF_YEAR)
+
+                when {
+                    reminder.dueDate < now && !sameDay -> "Overdue"
+                    sameDay -> if (reminder.dueDate < now) "Due Today" else "Today"
+                    isTomorrow -> "Tomorrow"
+                    else -> "Upcoming"
+                }
+            }
+        }
+
+        val statusContainerColor = when (status) {
+            "Completed" -> MaterialTheme.colorScheme.surfaceVariant
+            "Overdue" -> MaterialTheme.colorScheme.errorContainer
+            "Due Today", "Today" -> MaterialTheme.colorScheme.primaryContainer
+            "Tomorrow" -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surfaceVariant
+        }
+        val statusContentColor = when (status) {
+            "Completed" -> MaterialTheme.colorScheme.onSurfaceVariant
+            "Overdue" -> MaterialTheme.colorScheme.onErrorContainer
+            "Due Today", "Today" -> MaterialTheme.colorScheme.onPrimaryContainer
+            "Tomorrow" -> MaterialTheme.colorScheme.onSecondaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+
+        val hasLinkedSms = reminder.smsThreadId != null && reminder.smsThreadId > 0L
+
+        ElevatedCard(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onClick() }
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .alpha(if (reminder.isCompleted) 0.72f else 1f),
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.elevatedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ),
+            elevation = CardDefaults.elevatedCardElevation(defaultElevation = 1.dp),
+            onClick = { if (hasLinkedSms) onClick() }
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(14.dp)
             ) {
-                Icon(
-                    Icons.Default.Notifications,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (reminder.isCompleted) MaterialTheme.colorScheme.surfaceVariant
+                                else MaterialTheme.colorScheme.secondaryContainer
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = categoryIcon,
+                            contentDescription = null,
+                            tint = if (reminder.isCompleted) MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
 
-            Spacer(modifier = Modifier.width(16.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = reminder.title,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = dateStr,
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = reminder.title,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            textDecoration = if (reminder.isCompleted) TextDecoration.LineThrough else TextDecoration.None
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = dateStr,
+                                fontSize = 13.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    IconButton(
+                        onClick = onToggleCompleted,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (reminder.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                            contentDescription = if (reminder.isCompleted) "Mark as pending" else "Mark as completed",
+                            tint = if (reminder.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Delete reminder",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Surface(
+                            color = statusContainerColor,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = status,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = statusContentColor,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                        }
+
+                        if (reminder.isAutoGenerated) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "Auto",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (hasLinkedSms) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onClick() }
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = if (!sourceSender.isNullOrBlank()) "$sourceSender · View SMS" else "View SMS",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = 170.dp)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
             }
         }
     }

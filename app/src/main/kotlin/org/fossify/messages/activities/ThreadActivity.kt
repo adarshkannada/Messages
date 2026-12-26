@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.ExperimentalFoundationApi
 import org.fossify.messages.dialogs.DeleteConfirmationDialog
 import org.fossify.messages.dialogs.MessageDetailsDialog
@@ -122,6 +123,9 @@ class ThreadActivity : SimpleActivity() {
     private var threadContactState = mutableStateOf<SimpleContact?>(null)
     private var threadContactLookupUriState = mutableStateOf<Uri?>(null)
     private val selectedMessageIds = mutableStateListOf<Long>()
+    private var targetMessageId: Long = 0L
+    private val highlightedMessageId = mutableStateOf<Long?>(null)
+    private var hasScrolledToTarget = false
 
 
     override fun onNewIntent(intent: Intent) {
@@ -141,6 +145,7 @@ class ThreadActivity : SimpleActivity() {
         }
 
         threadId = intent.getLongExtra(THREAD_ID, 0L)
+        targetMessageId = intent.getLongExtra(SEARCHED_MESSAGE_ID, 0L)
         isRecycleBin = intent.getBooleanExtra(IS_RECYCLE_BIN, false)
         isLaunchedFromShortcut = intent.getBooleanExtra(IS_LAUNCHED_FROM_SHORTCUT, false)
         
@@ -258,7 +263,14 @@ class ThreadActivity : SimpleActivity() {
 
             messages.sortBy { it.date }
             if (messages.size > MESSAGES_LIMIT) {
-                messages = ArrayList(messages.takeLast(MESSAGES_LIMIT))
+                val targetIndex = if (targetMessageId > 0L) messages.indexOfFirst { it.id == targetMessageId } else -1
+                val defaultStart = messages.size - MESSAGES_LIMIT
+                val startIndex = if (targetIndex in 0 until defaultStart) {
+                    maxOf(0, targetIndex - 10)
+                } else {
+                    defaultStart
+                }
+                messages = ArrayList(messages.subList(startIndex, messages.size))
             }
 
             setupParticipants()
@@ -863,6 +875,21 @@ class ThreadActivity : SimpleActivity() {
             }
         }
 
+        LaunchedEffect(threadItemsList.size, targetMessageId) {
+            if (targetMessageId > 0L && !hasScrolledToTarget && threadItemsList.isNotEmpty()) {
+                val targetIdx = threadItemsList.indexOfFirst { it is Message && it.id == targetMessageId }
+                if (targetIdx >= 0) {
+                    hasScrolledToTarget = true
+                    scrollState.animateScrollToItem(targetIdx)
+                    highlightedMessageId.value = targetMessageId
+                    delay(2500L)
+                    if (highlightedMessageId.value == targetMessageId) {
+                        highlightedMessageId.value = null
+                    }
+                }
+            }
+        }
+
         Scaffold(
             topBar = {
                 if (selectedMessageIds.isNotEmpty()) {
@@ -1228,6 +1255,15 @@ class ThreadActivity : SimpleActivity() {
 
         val isSelectionMode = selectedMessageIds.isNotEmpty()
         val isSelected = selectedMessageIds.contains(message.id)
+        val isHighlighted = highlightedMessageId.value == message.id
+        val highlightBgColor by animateColorAsState(
+            targetValue = when {
+                isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                isHighlighted -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                else -> Color.Transparent
+            },
+            label = "bubbleHighlightBg"
+        )
         val toggleSelection = {
             if (selectedMessageIds.contains(message.id)) {
                 selectedMessageIds.remove(message.id)
@@ -1239,10 +1275,7 @@ class ThreadActivity : SimpleActivity() {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-                    else Color.Transparent
-                )
+                .background(highlightBgColor)
                 .combinedClickable(
                     onLongClick = { toggleSelection() },
                     onClick = {
@@ -1267,15 +1300,25 @@ class ThreadActivity : SimpleActivity() {
                         .size(20.dp)
                 )
             }
+            val bubbleShape = RoundedCornerShape(
+                topStart = 16.dp,
+                topEnd = 16.dp,
+                bottomStart = if (isSent) 16.dp else 4.dp,
+                bottomEnd = if (isSent) 4.dp else 16.dp
+            )
             Box(
                 modifier = Modifier
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 16.dp,
-                            topEnd = 16.dp,
-                            bottomStart = if (isSent) 16.dp else 4.dp,
-                            bottomEnd = if (isSent) 4.dp else 16.dp
-                        )
+                    .clip(bubbleShape)
+                    .then(
+                        if (isHighlighted) {
+                            Modifier.border(
+                                width = 2.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = bubbleShape
+                            )
+                        } else {
+                            Modifier
+                        }
                     )
                     .background(
                         if (isSent) MaterialTheme.colorScheme.primaryContainer

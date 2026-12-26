@@ -1,7 +1,14 @@
-### dec 26 - v1.13
+### dec 26 - v1.14
   - removed Fossify fake-version/sideloading dialog (`appLaunched` call) on app launch
   - replaced Fossify `AboutActivity` with a clean Material 3 Compose `AboutDialog` for `sms keeper`
   - removed `org.fossify.contacts` package queries/routing and FossifyOrg comment URL
+### dec 26 - v1.13
+  - expanded automatic reminders for credit card, broadband, mobile recharge, electricity, gas, water, DTH, insurance, and EMI SMS
+  - added strict multi-format date parsing with 9:00 AM default time for date-only bills while preserving explicit travel/movie times
+  - skipped already-paid confirmation SMS and deduplicated auto-reminders by `sms_id`
+  - redesigned reminder cards with category icons, due-status chips, Auto badge, source SMS link, complete toggle, and delete action
+  - linked reminders to exact source SMS in `ThreadActivity` with scroll and brief bubble highlight
+  - refreshed reminders automatically when new SMS arrive or activity resumes
 ### dec 25 - v1.12
   - fixed stale category tab unread dots that stayed visible after reading messages
   - reset `unread_count` to 0 when marking a conversation read in Room

@@ -30,6 +30,8 @@ app-build-javaVersion = "VERSION_21"
 app-build-kotlinJVMTarget = "21"
 #Helpers
 ez-vcard = "0.12.2"
+#Testing
+junit = "4.13.2"
 #Compose
 compose-bom = "2026.05.01"
 activity-compose = "1.13.0"
@@ -65,6 +67,8 @@ eventbus = { module = "org.greenrobot:eventbus", version.ref = "eventbus" }
 ez-vcard = { module = "com.googlecode.ez-vcard:ez-vcard", version.ref = "ez-vcard" }
 #Kotlin
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
+#Testing
+junit = { module = "junit:junit", version.ref = "junit" }
 [bundles]
 room = [
     "androidx-room-ktx",
