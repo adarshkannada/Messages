@@ -3,6 +3,7 @@
   - added suffix amount parsing (`2000rs`, `2,000 rs.`, `1499.50 INR`, `999/-`) and prevented amounts from matching as years
   - added relative date support (`today`, `tonight`, `tomorrow`) with word-boundary intent/category matching and OTP exclusion
   - suppressed system Smart Actions ("Create reminder") on notifications when an app reminder or OTP is detected
+  - added "Show OTP on lock screen" setting (on by default) with public `sms_keeper_otp` channel and brief screen wake on incoming OTPs
 ### dec 26 - v1.14
   - removed Fossify fake-version/sideloading dialog (`appLaunched` call) on app launch
   - replaced Fossify `AboutActivity` with a clean Material 3 Compose `AboutDialog` for `sms keeper`

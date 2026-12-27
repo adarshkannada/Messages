@@ -75,6 +75,7 @@ class SettingsActivity : SimpleActivity() {
     private var mmsFileSizeState = mutableLongStateOf(FILE_SIZE_NONE)
     private var useRecycleBinState = mutableStateOf(false)
     private var appPasswordState = mutableStateOf(false)
+    private var showOtpOnLockScreenState = mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +93,7 @@ class SettingsActivity : SimpleActivity() {
         mmsFileSizeState.longValue = config.mmsFileSizeLimit
         useRecycleBinState.value = config.useRecycleBin
         appPasswordState.value = config.isAppPasswordProtectionOn
+        showOtpOnLockScreenState.value = config.showOtpOnLockScreen
 
         setContent {
             MessagesTheme {
@@ -255,6 +257,21 @@ class SettingsActivity : SimpleActivity() {
                                 if (isTiramisuPlus()) {
                                     launchChangeAppLanguageIntent()
                                 }
+                            }
+                        )
+                    }
+                }
+
+                // Notifications
+                item {
+                    SettingsCard(title = "Notifications") {
+                        SettingsSwitchItem(
+                            title = "Show OTP on lock screen",
+                            subtitle = "Wake screen briefly and display OTP codes on the lock screen",
+                            checked = showOtpOnLockScreenState.value,
+                            onCheckedChange = {
+                                config.showOtpOnLockScreen = it
+                                showOtpOnLockScreenState.value = it
                             }
                         )
                     }
