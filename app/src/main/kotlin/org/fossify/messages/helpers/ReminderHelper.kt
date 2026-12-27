@@ -7,6 +7,7 @@ import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.Pattern
 
 object ReminderHelper {
@@ -34,7 +35,7 @@ object ReminderHelper {
 
     private val ordinalPattern = Pattern.compile("\\b(\\d{1,2})(?:st|nd|rd|th)\\b", Pattern.CASE_INSENSITIVE)
 
-    private const val yearTokenRegex = "(?:\\d{4}|\\d{2})(?![A-Za-z0-9]|\\s*(?:rs\\.?|inr|₹|/-))"
+    private const val yearTokenRegex = "(?:\\d{4}|\\d{2})(?![A-Za-z0-9:]|\\s*(?:rs\\.?|inr|₹|/-))"
 
     private const val dateTokenRegex =
         "(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?[\\s-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*(?:[\\s,-]+$yearTokenRegex)?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+$yearTokenRegex)?)"
@@ -71,7 +72,7 @@ object ReminderHelper {
     )
 
     private val fallbackActionPattern = Pattern.compile(
-        "\\b(?:due|payable|payment|pay|clear|settle|last\\s+date|expires?|expiry|expiring|overdue|valid\\s+till|validity|renew(?:al)?|auto[\\s-]?debit|auto[\\s-]?pay|recharge|reminder|remind|pending|scheduled|to\\s+be\\s+paid|avoid\\s+late|before|by|till|until)\\b",
+        "\\b(?:due|payable|last\\s+date|expires?|expiry|expiring|overdue|valid\\s+till|validity|renew(?:al)?|auto[\\s-]?debit|auto[\\s-]?pay|recharge|reminder|remind|pending|to\\s+be\\s+paid|avoid\\s+late)\\b",
         Pattern.CASE_INSENSITIVE
     )
 
@@ -80,8 +81,16 @@ object ReminderHelper {
         Pattern.CASE_INSENSITIVE
     )
 
+    private const val prioritizedAmountLabelRegex =
+        "(?:total\\s+(?:amt\\.?\\s*|amount\\s*)?due|bill\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|recharge\\s+(?:with|of)?|payable\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|emi\\s+(?:of|is)?|premium\\s+(?:of|is)?)"
+
     private val prioritizedAmountPattern = Pattern.compile(
-        "(?:total\\s+(?:amt\\.?\\s*|amount\\s*)?due|bill\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|recharge\\s+(?:with|of)?|payable\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|emi\\s+(?:of|is)?|premium\\s+(?:of|is)?)\\s*(?:rs\\.?|inr|₹)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)",
+        "$prioritizedAmountLabelRegex\\s*(?:rs\\.?|inr|₹)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)",
+        Pattern.CASE_INSENSITIVE
+    )
+
+    private val prioritizedSuffixAmountPattern = Pattern.compile(
+        "$prioritizedAmountLabelRegex\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)\\s*(?:rs\\.?|inr|₹|/-)(?![A-Za-z0-9])",
         Pattern.CASE_INSENSITIVE
     )
 
@@ -94,6 +103,8 @@ object ReminderHelper {
         "(?<![A-Za-z0-9])([0-9][0-9,]*(?:\\.\\d{1,2})?)\\s*(?:rs\\.?|inr|₹|/-)(?![A-Za-z0-9])",
         Pattern.CASE_INSENSITIVE
     )
+
+    private val keywordPatternCache = ConcurrentHashMap<String, Pattern>()
 
     private val dltWrapperPattern = Pattern.compile("^[A-Za-z]{2}-([A-Za-z0-9]+)(?:-[A-Za-z])?$")
 
@@ -403,12 +414,17 @@ object ReminderHelper {
         val raw = if (priorityMatcher.find()) {
             priorityMatcher.group(1)
         } else {
-            val generalMatcher = generalAmountPattern.matcher(body)
-            if (generalMatcher.find()) {
-                generalMatcher.group(1)
+            val prioritySuffixMatcher = prioritizedSuffixAmountPattern.matcher(body)
+            if (prioritySuffixMatcher.find()) {
+                prioritySuffixMatcher.group(1)
             } else {
-                val suffixMatcher = suffixAmountPattern.matcher(body)
-                if (suffixMatcher.find()) suffixMatcher.group(1) else null
+                val generalMatcher = generalAmountPattern.matcher(body)
+                if (generalMatcher.find()) {
+                    generalMatcher.group(1)
+                } else {
+                    val suffixMatcher = suffixAmountPattern.matcher(body)
+                    if (suffixMatcher.find()) suffixMatcher.group(1) else null
+                }
             }
         } ?: return null
 
@@ -552,12 +568,15 @@ object ReminderHelper {
     private fun containsAny(text: String, vararg keywords: String): Boolean {
         return keywords.any { keyword ->
             val trimmed = keyword.trim()
-            val pattern = if (trimmed.length <= 4 && !trimmed.contains(" ")) {
-                "\\b${Pattern.quote(trimmed)}\\b"
-            } else {
-                Pattern.quote(trimmed)
+            val compiled = keywordPatternCache.getOrPut(trimmed) {
+                val pattern = if (trimmed.length <= 4 && !trimmed.contains(" ")) {
+                    "\\b${Pattern.quote(trimmed)}\\b"
+                } else {
+                    Pattern.quote(trimmed)
+                }
+                Pattern.compile(pattern, Pattern.CASE_INSENSITIVE)
             }
-            Pattern.compile(pattern, Pattern.CASE_INSENSITIVE).matcher(text).find()
+            compiled.matcher(text).find()
         }
     }
 }

@@ -176,7 +176,7 @@ class NotificationHelper(private val context: Context) {
             setSound(soundUri, AudioManager.STREAM_NOTIFICATION)
         }
 
-        if ((copyOtpAction != null || hasAutoReminder) && context.config.lockScreenVisibilitySetting == LOCK_SCREEN_SENDER_MESSAGE) {
+        if (copyOtpAction != null || hasAutoReminder) {
             builder.setAllowSystemGeneratedContextualActions(false)
         }
         if (copyOtpAction != null && context.config.lockScreenVisibilitySetting == LOCK_SCREEN_SENDER_MESSAGE) {
