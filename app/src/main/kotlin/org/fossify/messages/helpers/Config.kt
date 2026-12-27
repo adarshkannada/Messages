@@ -50,6 +50,11 @@ class Config(context: Context) : BaseConfig(context) {
         set(lockScreenVisibilitySetting) = prefs.edit()
             .putInt(LOCK_SCREEN_VISIBILITY, lockScreenVisibilitySetting).apply()
 
+    var showOtpOnLockScreen: Boolean
+        get() = prefs.getBoolean(SHOW_OTP_ON_LOCK_SCREEN, true)
+        set(showOtpOnLockScreen) = prefs.edit()
+            .putBoolean(SHOW_OTP_ON_LOCK_SCREEN, showOtpOnLockScreen).apply()
+
     var mmsFileSizeLimit: Long
         get() = prefs.getLong(MMS_FILE_SIZE_LIMIT, FILE_SIZE_200_KB)
         set(mmsFileSizeLimit) = prefs.edit().putLong(MMS_FILE_SIZE_LIMIT, mmsFileSizeLimit).apply()

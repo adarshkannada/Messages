@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -1094,7 +1095,8 @@ class MainActivity : SimpleActivity() {
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val dateText = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(selectedDate))
+                        val currentLocale = LocalConfiguration.current.locales[0]
+                        val dateText = SimpleDateFormat("dd MMM yyyy", currentLocale).format(Date(selectedDate))
                         Text("Date: $dateText")
                     }
 
@@ -1115,7 +1117,8 @@ class MainActivity : SimpleActivity() {
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        val timeText = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(selectedDate))
+                        val currentLocale = LocalConfiguration.current.locales[0]
+                        val timeText = SimpleDateFormat("HH:mm", currentLocale).format(Date(selectedDate))
                         Text("Time: $timeText")
                     }
 

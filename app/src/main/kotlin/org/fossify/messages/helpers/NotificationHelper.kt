@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.RingtoneManager
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.Person
 import androidx.core.app.RemoteInput
@@ -30,6 +31,11 @@ import org.fossify.messages.receivers.MarkAsReadReceiver
 
 class NotificationHelper(private val context: Context) {
 
+    companion object {
+        private const val OTP_WAKE_LOCK_TIMEOUT_MS = 8_000L
+        private const val OTP_WAKE_LOCK_TAG = "smskeeper:otp_wakeup"
+    }
+
     private val notificationManager = context.notificationManager
     private val soundUri get() = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
     private val user = Person.Builder()
@@ -44,14 +50,31 @@ class NotificationHelper(private val context: Context) {
         threadId: Long,
         bitmap: Bitmap?,
         sender: String?,
-        alertOnlyOnce: Boolean = false
+        alertOnlyOnce: Boolean = false,
+        hasAutoReminder: Boolean = false
     ) {
+        val otpMatch = findOtpMatch(body)
+        val showOtpPublicly = otpMatch != null && context.config.showOtpOnLockScreen
         val hasCustomNotifications =
             context.config.customNotifications.contains(threadId.toString())
-        val notificationChannelId =
-            if (hasCustomNotifications) threadId.toString() else NOTIFICATION_CHANNEL_ID
+        val notificationChannelId = when {
+            hasCustomNotifications -> threadId.toString()
+            showOtpPublicly -> OTP_NOTIFICATION_CHANNEL_ID
+            else -> NOTIFICATION_CHANNEL_ID
+        }
         if (!hasCustomNotifications) {
-            createChannel(notificationChannelId, context.getString(R.string.channel_received_sms))
+            if (showOtpPublicly) {
+                createChannel(
+                    id = notificationChannelId,
+                    name = context.getString(R.string.channel_otp_messages),
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                )
+            } else {
+                createChannel(
+                    id = notificationChannelId,
+                    name = context.getString(R.string.channel_received_sms)
+                )
+            }
         }
 
         val notificationId = threadId.hashCode()
@@ -120,7 +143,6 @@ class NotificationHelper(private val context: Context) {
         }
 
         val primaryColor = context.getProperPrimaryColor()
-        val otpMatch = findOtpMatch(body)
         val displayBody = highlightOtpInText(body, otpMatch, primaryColor)
         var copyOtpAction: NotificationCompat.Action? = null
         if (otpMatch != null) {
@@ -173,10 +195,37 @@ class NotificationHelper(private val context: Context) {
             setAutoCancel(true)
             setOnlyAlertOnce(alertOnlyOnce)
             setSound(soundUri, AudioManager.STREAM_NOTIFICATION)
+
+            if (otpMatch != null) {
+                if (showOtpPublicly) {
+                    setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    val publicTitle = sender?.takeIf { it.isNotBlank() } ?: address
+                    if (context.config.lockScreenVisibilitySetting != LOCK_SCREEN_SENDER_MESSAGE) {
+                        setContentTitle(publicTitle)
+                        setContentText(displayBody)
+                        setStyle(NotificationCompat.BigTextStyle().bigText(displayBody))
+                    }
+                    val publicBuilder = NotificationCompat.Builder(context, notificationChannelId)
+                        .setSmallIcon(R.drawable.ic_messenger)
+                        .setColor(primaryColor)
+                        .setContentTitle(publicTitle)
+                        .setContentText(displayBody)
+                        .setStyle(NotificationCompat.BigTextStyle().bigText(displayBody))
+                        .setContentIntent(contentPendingIntent)
+                        .setCategory(Notification.CATEGORY_MESSAGE)
+                        .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                        .addAction(copyOtpAction)
+                    setPublicVersion(publicBuilder.build())
+                } else {
+                    setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                }
+            }
         }
 
-        if (copyOtpAction != null && context.config.lockScreenVisibilitySetting == LOCK_SCREEN_SENDER_MESSAGE) {
+        if (copyOtpAction != null || hasAutoReminder) {
             builder.setAllowSystemGeneratedContextualActions(false)
+        }
+        if (copyOtpAction != null && (showOtpPublicly || context.config.lockScreenVisibilitySetting == LOCK_SCREEN_SENDER_MESSAGE)) {
             builder.addAction(copyOtpAction)
         }
 
@@ -202,13 +251,35 @@ class NotificationHelper(private val context: Context) {
                 shortcut = context.shortcutHelper.createOrUpdateShortcut(threadId)
                 builder.setShortcutInfo(shortcut)
                 notificationManager.notify(notificationId, builder.build())
+                if (showOtpPublicly && !alertOnlyOnce) {
+                    wakeScreenForOtp()
+                }
                 context.shortcutHelper.reportReceiveMessageUsage(threadId)
             }
         } else {
             builder.setShortcutInfo(shortcut)
             notificationManager.notify(notificationId, builder.build())
+            if (showOtpPublicly && !alertOnlyOnce) {
+                wakeScreenForOtp()
+            }
             ensureBackgroundThread {
                 context.shortcutHelper.reportReceiveMessageUsage(threadId)
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun wakeScreenForOtp() {
+        runCatching {
+            val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
+            if (!powerManager.isInteractive) {
+                val wakeLock = powerManager.newWakeLock(
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                        PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                        PowerManager.ON_AFTER_RELEASE,
+                    OTP_WAKE_LOCK_TAG
+                )
+                wakeLock.acquire(OTP_WAKE_LOCK_TIMEOUT_MS)
             }
         }
     }
@@ -254,7 +325,11 @@ class NotificationHelper(private val context: Context) {
         notificationManager.notify(notificationId, builder.build())
     }
 
-    private fun createChannel(id: String, name: String) {
+    private fun createChannel(
+        id: String,
+        name: String,
+        lockscreenVisibility: Int = Notification.VISIBILITY_PRIVATE
+    ) {
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -267,6 +342,7 @@ class NotificationHelper(private val context: Context) {
             enableLights(true)
             setSound(soundUri, audioAttributes)
             enableVibration(true)
+            this.lockscreenVisibility = lockscreenVisibility
             notificationManager.createNotificationChannel(this)
         }
     }

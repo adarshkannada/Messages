@@ -2,16 +2,23 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:Activity.kt$contact.rawId &gt; 1000000 &amp;&amp; contact.contactId &gt; 1000000 &amp;&amp; contact.rawId == contact.contactId &amp;&amp; (isPackageInstalled(simpleContacts) || isPackageInstalled(simpleContactsDebug))</ID>
     <ID>ComplexCondition:NewConversationActivity.kt$NewConversationActivity$contact.phoneNumbers.any { it.normalizedNumber.contains(searchString, true) } || contact.name.contains(searchString, true) || contact.name.contains(searchString.normalizeString(), true) || contact.name.normalizeString().contains(searchString, true)</ID>
+    <ID>ComplexCondition:OtpHelper.kt$!hasRetrieverPrefix &amp;&amp; strongKeywords.isEmpty() &amp;&amp; !hasBareCodeIntent &amp;&amp; !hasPinIntent &amp;&amp; !hasEnterVerifyIntent</ID>
+    <ID>ComplexCondition:ReminderHelper.kt$ReminderHelper$!cardSuffix.isNullOrEmpty() &amp;&amp; (category == BillCategory.CREDIT_CARD || category == BillCategory.BILL || category == BillCategory.LOAN)</ID>
     <ID>CyclomaticComplexMethod:Context.kt$fun Context.getConversations( threadId: Long? = null, privateContacts: ArrayList&lt;SimpleContact&gt; = ArrayList(), ): ArrayList&lt;Conversation&gt;</ID>
     <ID>CyclomaticComplexMethod:ConversationsAdapter.kt$ConversationsAdapter$override fun actionItemPressed(id: Int)</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$@Composable private fun ReminderCard( reminder: Reminder, sourceSender: String?, onClick: () -&gt; Unit, onToggleCompleted: () -&gt; Unit, onDelete: () -&gt; Unit )</ID>
+    <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$@OptIn(ExperimentalMaterial3Api::class) @Composable private fun MainScreen()</ID>
     <ID>CyclomaticComplexMethod:MainActivity.kt$MainActivity$private fun getNewConversations(cachedConversations: ArrayList&lt;Conversation&gt;)</ID>
     <ID>CyclomaticComplexMethod:MessagesImporter.kt$MessagesImporter$private fun InputStream.importXml()</ID>
-    <ID>CyclomaticComplexMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String?, alertOnlyOnce: Boolean = false )</ID>
+    <ID>CyclomaticComplexMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String?, alertOnlyOnce: Boolean = false, hasAutoReminder: Boolean = false )</ID>
+    <ID>CyclomaticComplexMethod:OtpHelper.kt$fun findOtpMatch(body: String): OtpMatch?</ID>
+    <ID>CyclomaticComplexMethod:OtpHelper.kt$private fun scoreCandidate(body: String, candidate: OtpMatch, keywordRanges: List&lt;IntRange&gt;): Int</ID>
+    <ID>CyclomaticComplexMethod:ReminderHelper.kt$ReminderHelper$private fun buildBillTitle( category: BillCategory, provider: String, cardSuffix: String?, amount: String? ): String</ID>
+    <ID>CyclomaticComplexMethod:ReminderHelper.kt$ReminderHelper$private fun parseFlexibleDateAtNineAm(rawDate: String, nowMillis: Long): Long?</ID>
+    <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$@OptIn(ExperimentalFoundationApi::class) @Composable private fun ChatBubble(message: Message)</ID>
+    <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class) @Composable private fun ThreadScreen()</ID>
     <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$@SuppressLint("MissingPermission") private fun getThreadItems(): ArrayList&lt;ThreadItem&gt;</ID>
-    <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$private fun refreshMenuItems()</ID>
-    <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$private fun setupButtons()</ID>
     <ID>CyclomaticComplexMethod:ThreadActivity.kt$ThreadActivity$private fun setupThread(callback: () -&gt; Unit)</ID>
     <ID>EmptyCatchBlock:MessagesWriter.kt$MessagesWriter${ }</ID>
     <ID>EmptyFunctionBlock:ArchivedConversationsAdapter.kt$ArchivedConversationsAdapter${}</ID>
@@ -20,18 +27,83 @@
     <ID>EmptyFunctionBlock:ManageBlockedKeywordsAdapter.kt$ManageBlockedKeywordsAdapter${}</ID>
     <ID>EmptyFunctionBlock:RecycleBinConversationsAdapter.kt$RecycleBinConversationsAdapter${}</ID>
     <ID>EmptyFunctionBlock:SearchResultsAdapter.kt$SearchResultsAdapter${}</ID>
+    <ID>EmptyFunctionBlock:ThreadActivity.kt$ThreadActivity${}</ID>
     <ID>EmptyFunctionBlock:ThreadAdapter.kt$ThreadAdapter${}</ID>
-    <ID>ForbiddenComment:MainActivity.kt$MainActivity$// FIXME: Scheduled message date is being reset here. Conversations with</ID>
     <ID>ForbiddenComment:ShortcutHelper.kt$ShortcutHelper$// TODO: verify that thread isn't in recycle bin</ID>
     <ID>ForbiddenComment:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$// TODO: Need to check whether SC still trying to deliver the SMS to destination and will send the report again?</ID>
     <ID>FunctionParameterNaming:Config.kt$Config$SIMId: Int</ID>
+    <ID>LargeClass:MainActivity.kt$MainActivity : SimpleActivity</ID>
     <ID>LargeClass:ThreadActivity.kt$ThreadActivity : SimpleActivity</ID>
-    <ID>LongMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String?, alertOnlyOnce: Boolean = false )</ID>
-    <ID>MagicNumber:Activity.kt$1000000</ID>
+    <ID>LongMethod:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String?, alertOnlyOnce: Boolean = false, hasAutoReminder: Boolean = false )</ID>
+    <ID>LoopWithTooManyJumpStatements:OtpHelper.kt$for</ID>
     <ID>MagicNumber:BaseConversationsAdapter.kt$BaseConversationsAdapter$0.7f</ID>
     <ID>MagicNumber:BaseConversationsAdapter.kt$BaseConversationsAdapter$0.8f</ID>
     <ID>MagicNumber:BaseConversationsAdapter.kt$BaseConversationsAdapter$0.9f</ID>
     <ID>MagicNumber:BaseConversationsAdapter.kt$BaseConversationsAdapter$1.2f</ID>
+    <ID>MagicNumber:Color.kt$0xFF005A49</ID>
+    <ID>MagicNumber:Color.kt$0xFF005C4B</ID>
+    <ID>MagicNumber:Color.kt$0xFF006C59</ID>
+    <ID>MagicNumber:Color.kt$0xFF007B83</ID>
+    <ID>MagicNumber:Color.kt$0xFF008069</ID>
+    <ID>MagicNumber:Color.kt$0xFF0A1F1C</ID>
+    <ID>MagicNumber:Color.kt$0xFF0B141A</ID>
+    <ID>MagicNumber:Color.kt$0xFF0D652D</ID>
+    <ID>MagicNumber:Color.kt$0xFF0F444A</ID>
+    <ID>MagicNumber:Color.kt$0xFF111B21</ID>
+    <ID>MagicNumber:Color.kt$0xFF128C7E</ID>
+    <ID>MagicNumber:Color.kt$0xFF13472A</ID>
+    <ID>MagicNumber:Color.kt$0xFF173A6B</ID>
+    <ID>MagicNumber:Color.kt$0xFF174EA6</ID>
+    <ID>MagicNumber:Color.kt$0xFF1C1D1F</ID>
+    <ID>MagicNumber:Color.kt$0xFF1F4C44</ID>
+    <ID>MagicNumber:Color.kt$0xFF202C33</ID>
+    <ID>MagicNumber:Color.kt$0xFF25D366</ID>
+    <ID>MagicNumber:Color.kt$0xFF283063</ID>
+    <ID>MagicNumber:Color.kt$0xFF2A3B44</ID>
+    <ID>MagicNumber:Color.kt$0xFF334410</ID>
+    <ID>MagicNumber:Color.kt$0xFF3949AB</ID>
+    <ID>MagicNumber:Color.kt$0xFF3D1E5E</ID>
+    <ID>MagicNumber:Color.kt$0xFF453129</ID>
+    <ID>MagicNumber:Color.kt$0xFF455A64</ID>
+    <ID>MagicNumber:Color.kt$0xFF4C6A00</ID>
+    <ID>MagicNumber:Color.kt$0xFF543C08</ID>
+    <ID>MagicNumber:Color.kt$0xFF592B0F</ID>
+    <ID>MagicNumber:Color.kt$0xFF5A1D42</ID>
+    <ID>MagicNumber:Color.kt$0xFF5C1D1A</ID>
+    <ID>MagicNumber:Color.kt$0xFF681DA8</ID>
+    <ID>MagicNumber:Color.kt$0xFF6D4C41</ID>
+    <ID>MagicNumber:Color.kt$0xFF78D9EC</ID>
+    <ID>MagicNumber:Color.kt$0xFF81C995</ID>
+    <ID>MagicNumber:Color.kt$0xFF8AB4F8</ID>
+    <ID>MagicNumber:Color.kt$0xFF9C166B</ID>
+    <ID>MagicNumber:Color.kt$0xFF9FA8DA</ID>
+    <ID>MagicNumber:Color.kt$0xFFA50E0E</ID>
+    <ID>MagicNumber:Color.kt$0xFFB06000</ID>
+    <ID>MagicNumber:Color.kt$0xFFB0BEC5</ID>
+    <ID>MagicNumber:Color.kt$0xFFC2410C</ID>
+    <ID>MagicNumber:Color.kt$0xFFC5E17A</ID>
+    <ID>MagicNumber:Color.kt$0xFFCBF0F8</ID>
+    <ID>MagicNumber:Color.kt$0xFFCEEAD6</ID>
+    <ID>MagicNumber:Color.kt$0xFFD2E3FC</ID>
+    <ID>MagicNumber:Color.kt$0xFFD7AEFB</ID>
+    <ID>MagicNumber:Color.kt$0xFFD7B7A8</ID>
+    <ID>MagicNumber:Color.kt$0xFFDAE2EA</ID>
+    <ID>MagicNumber:Color.kt$0xFFDDE1F9</ID>
+    <ID>MagicNumber:Color.kt$0xFFE6F4C7</ID>
+    <ID>MagicNumber:Color.kt$0xFFE7FFDB</ID>
+    <ID>MagicNumber:Color.kt$0xFFE9D2FD</ID>
+    <ID>MagicNumber:Color.kt$0xFFE9EDEF</ID>
+    <ID>MagicNumber:Color.kt$0xFFEDE0D4</ID>
+    <ID>MagicNumber:Color.kt$0xFFF6AEA9</ID>
+    <ID>MagicNumber:Color.kt$0xFFF7F7F7</ID>
+    <ID>MagicNumber:Color.kt$0xFFFAD2CF</ID>
+    <ID>MagicNumber:Color.kt$0xFFFCAD70</ID>
+    <ID>MagicNumber:Color.kt$0xFFFCCEE8</ID>
+    <ID>MagicNumber:Color.kt$0xFFFDD663</ID>
+    <ID>MagicNumber:Color.kt$0xFFFEDFC8</ID>
+    <ID>MagicNumber:Color.kt$0xFFFEEFC3</ID>
+    <ID>MagicNumber:Color.kt$0xFFFF8BCB</ID>
+    <ID>MagicNumber:Color.kt$0xFFFFFFFF</ID>
     <ID>MagicNumber:ContactsAdapter.kt$ContactsAdapter$1.2f</ID>
     <ID>MagicNumber:Context.kt$10</ID>
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$0.6f</ID>
@@ -45,29 +117,34 @@
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$8</ID>
     <ID>MagicNumber:ImageCompressor.kt$ImageCompressor$90f</ID>
     <ID>MagicNumber:MainActivity.kt$MainActivity$30</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity$7</ID>
+    <ID>MagicNumber:MainActivity.kt$MainActivity.&lt;no name provided&gt;$200L</ID>
+    <ID>MagicNumber:OtpHelper.kt$100</ID>
+    <ID>MagicNumber:OtpHelper.kt$15</ID>
+    <ID>MagicNumber:OtpHelper.kt$3</ID>
+    <ID>MagicNumber:OtpHelper.kt$35</ID>
+    <ID>MagicNumber:OtpHelper.kt$4</ID>
+    <ID>MagicNumber:OtpHelper.kt$5</ID>
+    <ID>MagicNumber:OtpHelper.kt$6</ID>
+    <ID>MagicNumber:OtpHelper.kt$65</ID>
+    <ID>MagicNumber:ReminderHelper.kt$ReminderHelper$3</ID>
+    <ID>MagicNumber:ReminderHelper.kt$ReminderHelper$4</ID>
+    <ID>MagicNumber:ReminderHelper.kt$ReminderHelper$5</ID>
     <ID>MagicNumber:ScheduleMessageDialog.kt$ScheduleMessageDialog$23</ID>
     <ID>MagicNumber:ScheduleMessageDialog.kt$ScheduleMessageDialog$5</ID>
     <ID>MagicNumber:ScheduleMessageDialog.kt$ScheduleMessageDialog$59</ID>
     <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter$0.8f</ID>
     <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter$0.9f</ID>
     <ID>MagicNumber:SearchResultsAdapter.kt$SearchResultsAdapter$1.2f</ID>
-    <ID>MagicNumber:SettingsActivity.kt$SettingsActivity$3</ID>
-    <ID>MagicNumber:SettingsActivity.kt$SettingsActivity$4</ID>
-    <ID>MagicNumber:SettingsActivity.kt$SettingsActivity$5</ID>
-    <ID>MagicNumber:SettingsActivity.kt$SettingsActivity$6</ID>
-    <ID>MagicNumber:SettingsActivity.kt$SettingsActivity$7</ID>
     <ID>MagicNumber:ShortcutHelper.kt$ShortcutHelper$99</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$0x03</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$0x3f</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$16</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$24</ID>
     <ID>MagicNumber:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$3</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$0.4f</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$0.9f</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$150</ID>
+    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$10</ID>
     <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$2</ID>
     <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$30</ID>
-    <ID>MagicNumber:ThreadActivity.kt$ThreadActivity$500L</ID>
     <ID>MagicNumber:ThreadAdapter.kt$ThreadAdapter$0.8f</ID>
     <ID>MagicNumber:ThreadAdapter.kt$ThreadAdapter$4</ID>
     <ID>MagicNumber:VCardViewerAdapter.kt$VCardViewerAdapter.VCardContactViewHolder$1.1f</ID>
@@ -92,6 +169,27 @@
     <ID>MaxLineLength:ImageCompressor.kt$ImageCompressor$fun</ID>
     <ID>MaxLineLength:ImageCompressor.kt$ImageCompressor$private</ID>
     <ID>MaxLineLength:ImageCompressor.kt$ImageCompressor$var imageFile = File(outputDirectory, System.currentTimeMillis().toString().plus(mimeType.getExtensionFromMimeType()))</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$.</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$Icon(painterResource(R.drawable.ic_tab_financial), contentDescription = getString(R.string.tab_financial), modifier = Modifier.size(24.dp))</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$Icon(painterResource(R.drawable.ic_tab_others), contentDescription = getString(R.string.tab_others), modifier = Modifier.size(24.dp))</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$Text(if (selectedThreadId == null) "Link Conversation (Optional)" else "Linked: ${thread?.title}")</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$color = if (isConversationUnread(conversation)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$getMessagesDB().RemindersDao().insert(Reminder(title = title, dueDate = dueDate, smsThreadId = threadId))</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$if</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$imageVector = if (reminder.isCompleted) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$label = { Text("Reminders", fontWeight = if (currentTab == Tab.REMINDERS) FontWeight.Bold else FontWeight.Normal) }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$label = { Text(getString(R.string.tab_financial), fontWeight = if (currentTab == Tab.FINANCIAL) FontWeight.Bold else FontWeight.Normal) }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$label = { Text(getString(R.string.tab_others), fontWeight = if (currentTab == Tab.OTHERS) FontWeight.Bold else FontWeight.Normal) }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$label = { Text(getString(R.string.tab_personal), fontWeight = if (currentTab == Tab.PERSONAL) FontWeight.Bold else FontWeight.Normal) }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$lowerTitle.contains("broadband") || lowerTitle.contains("fiber") || lowerTitle.contains("wifi") || lowerTitle.contains("internet") -&gt; Icons.Default.Wifi</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$lowerTitle.contains("mobile") || lowerTitle.contains("recharge") || hasWord("plan") -&gt; Icons.Default.PhoneAndroid</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$text = "Independent SMS manager with smart categorization, quick OTP copy, and automatic bill and ticket reminders."</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$text = "Reminders for bills, credit cards, recharges, and tickets from new SMS will appear here automatically."</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$textDecoration = if (reminder.isCompleted) TextDecoration.LineThrough else TextDecoration.None</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$tint = if (reminder.isCompleted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$val digitsAndSymbols = number.filter { it.isDigit() || it == '+' || it == '-' || it == '(' || it == ')' || it.isWhitespace() }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$val selectedConversations = conversationsStateList.filter { selectedThreadIds.contains(it.threadId) }</ID>
+    <ID>MaxLineLength:MainActivity.kt$MainActivity$val sourceTitle = conversationsStateList.find { it.threadId == reminder.smsThreadId }?.title</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$"INSERT OR IGNORE INTO conversations_new (thread_id, snippet, date, read, title, photo_uri, is_group_conversation, phone_number) "</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$"SELECT thread_id, snippet, date, read, title, photo_uri, is_group_conversation, phone_number FROM conversations"</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `attachments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `message_id` INTEGER NOT NULL, `uri_string` TEXT NOT NULL, `mimetype` TEXT NOT NULL, `width` INTEGER NOT NULL, `height` INTEGER NOT NULL, `filename` TEXT NOT NULL)")</ID>
@@ -99,6 +197,7 @@
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `message_attachments` (`id` INTEGER PRIMARY KEY NOT NULL, `text` TEXT NOT NULL, `attachments` TEXT NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `messages` (`id` INTEGER PRIMARY KEY NOT NULL, `body` TEXT NOT NULL, `type` INTEGER NOT NULL, `participants` TEXT NOT NULL, `date` INTEGER NOT NULL, `read` INTEGER NOT NULL, `thread_id` INTEGER NOT NULL, `is_mms` INTEGER NOT NULL, `attachment` TEXT, `sender_name` TEXT NOT NULL, `sender_photo_uri` TEXT NOT NULL, `subscription_id` INTEGER NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `recycle_bin_messages` (`id` INTEGER NOT NULL PRIMARY KEY, `deleted_ts` INTEGER NOT NULL)")</ID>
+    <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE IF NOT EXISTS `reminders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `title` TEXT NOT NULL, `due_date` INTEGER NOT NULL, `sms_id` INTEGER, `sms_thread_id` INTEGER, `is_auto_generated` INTEGER NOT NULL, `creation_date` INTEGER NOT NULL, `is_completed` INTEGER NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE TABLE conversations_new (`thread_id` INTEGER NOT NULL PRIMARY KEY, `snippet` TEXT NOT NULL, `date` INTEGER NOT NULL, `read` INTEGER NOT NULL, `title` TEXT NOT NULL, `photo_uri` TEXT NOT NULL, `is_group_conversation` INTEGER NOT NULL, `phone_number` TEXT NOT NULL)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_conversations_id` ON `conversations` (`thread_id`)")</ID>
     <ID>MaxLineLength:MessagesDatabase.kt$MessagesDatabase.Companion.&lt;no name provided&gt;$execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_recycle_bin_messages_id` ON `recycle_bin_messages` (`id`)")</ID>
@@ -108,16 +207,47 @@
     <ID>MaxLineLength:MessagingUtils.kt$MessagingUtils$context.showErrorToast(e.localizedMessage ?: context.getString(org.fossify.commons.R.string.unknown_error_occurred))</ID>
     <ID>MaxLineLength:MmsPart.kt$MmsPart$return !(text != null || contentType.lowercase().startsWith("text") || contentType.lowercase() == "application/smil")</ID>
     <ID>MaxLineLength:NewConversationActivity.kt$NewConversationActivity$// READ_CONTACTS permission is not mandatory, but without it we won't be able to show any suggestions during typing</ID>
+    <ID>MaxLineLength:NotificationHelper.kt$NotificationHelper$if</ID>
+    <ID>MaxLineLength:OtpHelper.kt$"""(?:otp|one[\s-]?time[\s-]?(?:password|passcode|code|pin)|verification\s*code|security\s*code|auth(?:entication)?\s*code|login\s*code|sign[\s-]?in\s*code|access\s*code|reset\s*code|secret\s*code|2fa\s*code|mfa\s*code|passcode|mpin|tpin|2fa|mfa|verification\s*pin|security\s*pin)"""</ID>
+    <ID>MaxLineLength:OtpHelper.kt$if</ID>
+    <ID>MaxLineLength:OtpHelper.kt$pattern = """\b(?:card|a/c|acct|account|ending(?:\s+(?:in|with))?|last\s+4|order|ref|reference|txn|transaction|invoice|bill|utr|pnr|promo(?:\s*code)?|coupon(?:\s*code)?|referral(?:\s*code)?|postal(?:\s*code)?|zip(?:\s*code)?|pin\s*code|ticket|booking|flight|train|mobile|phone|call|helpline|toll[\s-]?free|ext)\b[\s#:no.\-]{0,12}$"""</ID>
+    <ID>MaxLineLength:OtpHelper.kt$pattern = """\b(?:verif(?:y|ication)|log\s*in|login|sign[\s-]?in|auth(?:enticat\w*)?|security|one[\s-]?time|do\s+not\s+share|don't\s+share|valid\s+for|valid\s+till|expires?)\b"""</ID>
+    <ID>MaxLineLength:OtpHelper.kt$private val DATE_BEFORE_REGEX = Regex("""(?:\d{1,2}[/-]|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*[\s,.-]+)$""", RegexOption.IGNORE_CASE)</ID>
+    <ID>MaxLineLength:OtpHelper.kt$private val UNIT_AFTER_REGEX = Regex("""^\s*(?:rs\.?|inr|₹|usd|mins?|minutes?|secs?|seconds?|hrs?|hours?|days?)\b""", RegexOption.IGNORE_CASE)</ID>
     <ID>MaxLineLength:RecycleBinConversationsAdapter.kt$RecycleBinConversationsAdapter$val conversationsToRemove = currentList.filter { selectedKeys.contains(it.hashCode()) } as ArrayList&lt;Conversation&gt;</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?[\\s-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*(?:[\\s,-]+$yearTokenRegex)?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+$yearTokenRegex)?)"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"(?:credit\\s+card|card|a/c|account|acct)?\\s*(?:no\\.?|number)?\\s*(?:xx+|x{2,}|\\*{2,}|ending(?:\\s+(?:with|in))?)\\s*(\\d{4})\\b"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"(?:next\\s+due\\s+(?:date\\s+)?(?:is\\s+)?(?:on|by)?|due\\s+date\\s*(?:is|:|-)?|due\\s+(?:on|by)?|last\\s+date\\s+(?:to\\s+pay|for\\s+payment)?\\s*(?:is|:|-)?|expires?\\s+(?:on|by)?|expiring\\s+(?:on|by)?|expiry\\s+date\\s*(?:is|:|-)?|valid\\s+(?:till|until|upto|up\\s+to)|auto[\\s-]?debit(?:ed)?\\s+(?:on|scheduled\\s+(?:for|on))|on\\s+or\\s+before|renew(?:al)?\\s+(?:due\\s+)?(?:on|by)|\\b(?:pay|payable|clear|settle|recharge|renew)\\b[^.;\\n]{0,40}?\\b(?:on\\s+or\\s+)?(?:by|before|on|till|until)|\\bremind(?:er)?\\b[^.;\\n]{0,40}?\\b(?:by|before|on|for))\\s*[:\\-]?\\s*($dateOrRelativeTokenRegex)"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"(?:total\\s+(?:amt\\.?\\s*|amount\\s*)?due|bill\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|recharge\\s+(?:with|of)?|payable\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|emi\\s+(?:of|is)?|premium\\s+(?:of|is)?)"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"KSRTC m-Ticket from:\\s*(.*?)\\s*to:\\s*(.*?)\\s*PsngrName:.*PNR No:\\s*([A-Z0-9]+)\\s*JnyDate:\\s*(\\d{1,2}\\s+[A-Za-z]+)\\s*DepTime:\\s*(\\d{2}:\\d{2})"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"\\b(?:bills?|due|payable|payment|last\\s+date|statement|minimum\\s+due|min\\s+due|total\\s+due|auto[\\s-]?debit|auto[\\s-]?pay|emi|loan|installment|instalment|premium|policy|recharge|expires?|expiry|expiring|renew(?:al)?|overdue|valid\\s+till|validity|credit\\s+card|reminder|remind|pending|invoice|rent|subscription|membership|fees?)\\b"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"\\b(?:due|payable|last\\s+date|expires?|expiry|expiring|overdue|valid\\s+till|validity|renew(?:al)?|auto[\\s-]?debit|auto[\\s-]?pay|recharge|reminder|remind|pending|to\\s+be\\s+paid|avoid\\s+late)\\b"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"\\b(?:next\\s+(?:due|bill|payment)|due\\s+(?:on|by|date|today|tonight|tomorrow)|last\\s+date\\s+(?:to\\s+pay|for\\s+payment)|expires?\\s+(?:on|by|today|tonight|tomorrow)|expiring\\s+(?:on|by|today|tonight|tomorrow)|expiry\\s+date|valid\\s+(?:till|until|upto)|auto[\\s-]?debit\\s+(?:on|scheduled)|(?:pay|payable|clear|settle)\\b[^.;\\n]{0,40}?\\b(?:on\\s+or\\s+)?(?:by|before|till|until))\\b"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$"\\b(?:thank\\s+you\\s+for\\s+(?:your\\s+)?payment|payment\\s+(?:of\\s+.*?)?(?:received|successful|confirmed|processed)|bill\\s+(?:has\\s+been\\s+)?paid|successfully\\s+paid|has\\s+been\\s+debited|was\\s+debited|credited\\s+to\\s+your|recharge\\s+(?:of\\s+.*?)?successful)\\b"</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$containsAny(lowerBody, "broadband", "jiofiber", "xstream", "act fibernet", "hathway", "excitel", "spectra", "fiber", "fibre", "wifi", "wi-fi", "internet", "ftth")</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$containsAny(lowerBody, "credit card", "min due", "minimum due", "total due", "total amount due", "card ending", "card xx")</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$containsAny(lowerBody, "electricity", "bescom", "kseb", "msedcl", "tangedco", "tata power", "adani", "bses", "cesc", "eb bill", "power bill")</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$containsAny(lowerBody, "postpaid", "prepaid", "mobile", "recharge", "plan expires", "plan expiring", "validity", "data pack")</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$private val fallbackDatePattern = Pattern.compile("\\b($dateTokenRegex)\\b|($relativeDateTokenRegex)", Pattern.CASE_INSENSITIVE)</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$val</ID>
+    <ID>MaxLineLength:ReminderHelper.kt$ReminderHelper$val dueDate = parseDateTimeStrict(jnyDateStr, depTimeStr, listOf("dd MMMM HH:mm", "dd MMM HH:mm"), nowMillis) ?: return null</ID>
     <ID>MaxLineLength:SearchResult.kt$SearchResult</ID>
     <ID>MaxLineLength:SearchResultsAdapter.kt$SearchResultsAdapter$SimpleContactsHelper(activity).loadContactImage(searchResult.photoUri, searchResultImage, searchResult.title)</ID>
     <ID>MaxLineLength:SearchResultsAdapter.kt$SearchResultsAdapter$activity: SimpleActivity</ID>
+    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity$startActivity(Intent(this@SettingsActivity, ManageBlockedKeywordsActivity::class.java))</ID>
+    <ID>MaxLineLength:SettingsActivity.kt$SettingsActivity$startActivity(Intent(this@SettingsActivity, ManageBlockedNumbersActivity::class.java))</ID>
     <ID>MaxLineLength:SmsSender.kt$SmsSender$val intent = Intent(SendStatusReceiver.SMS_DELIVERED_ACTION, requestUri, app, SmsStatusDeliveredReceiver::class.java)</ID>
     <ID>MaxLineLength:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$// TODO: Need to check whether SC still trying to deliver the SMS to destination and will send the report again?</ID>
-    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$// check keyboard height just to be sure, 150 seems like a good middle ground between ime and navigation bar</ID>
-    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$// do not show the date/time above every message, only if the difference between the 2 messages is at least MIN_DATE_TIME_DIFF_SECS,</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$DeleteConfirmationDialog</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_NO_YEAR or android.text.format.DateUtils.FORMAT_SHOW_TIME</ID>
     <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$if</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$items.add(ThreadSent(messageId = message.id, delivered = message.status == Telephony.Sms.STATUS_COMPLETE))</ID>
     <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$privateContacts.firstOrNull { it.doesHavePhoneNumber(participant.phoneNumbers.first().normalizedNumber) }</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$resources.getQuantityString(R.plurals.delete_messages, itemsCnt, itemsCnt)</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$val question = String.format(resources.getString(R.string.restore_confirmation), items)</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$val question = String.format(resources.getString(org.fossify.commons.R.string.block_confirmation), numbersString)</ID>
+    <ID>MaxLineLength:ThreadActivity.kt$ThreadActivity$val sender = if (message.isReceivedMessage()) message.senderName else getString(R.string.me)</ID>
     <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$// not sure how we can get UnknownFormatConversionException here, so show the error and hope that someone reports it</ID>
     <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$mimetype.isImageMimeType() || mimetype.isVideoMimeType() -&gt; setupImageView(holder, binding = this, message, attachment)</ID>
     <ID>MaxLineLength:ThreadAdapter.kt$ThreadAdapter$mimetype.isVCardMimeType() -&gt; setupVCardView(holder, threadMessageAttachmentsHolder, message, attachment)</ID>
@@ -131,6 +261,7 @@
     <ID>MaxLineLength:VCard.kt$VCardPropertyWrapper.Companion$is Telephone -&gt; VCardPropertyWrapper(text.normalizePhoneNumber(), getPropertyTypeString(context), property)</ID>
     <ID>MaxLineLength:VCard.kt$VCardWrapper$data</ID>
     <ID>MaxLineLength:VCardViewerAdapter.kt$VCardViewerAdapter.VCardPropertyViewHolder$inner</ID>
+    <ID>MutableStateAutoboxing:SettingsActivity.kt$SettingsActivity$mutableStateOf(0)</ID>
     <ID>NestedBlockDepth:AttachmentUtils.kt$AttachmentUtils$private fun readBody(parser: XmlPullParser): List&lt;String&gt;</ID>
     <ID>NestedBlockDepth:Context.kt$fun Context.getThreadParticipants( threadId: Long, contactsMap: HashMap&lt;Int, SimpleContact&gt;?, ): ArrayList&lt;SimpleContact&gt;</ID>
     <ID>NestedBlockDepth:MessagesImporter.kt$MessagesImporter$private fun InputStream.importXml()</ID>
@@ -138,14 +269,22 @@
     <ID>NestedBlockDepth:Messaging.kt$fun Context.sendMessageCompat( text: String, addresses: List&lt;String&gt;, subId: Int?, attachments: List&lt;Attachment&gt;, messageId: Long? = null )</ID>
     <ID>NestedBlockDepth:MessagingUtils.kt$MessagingUtils$@Deprecated("TODO: Move/rewrite MMS code into the app.") fun sendMmsMessage( text: String, addresses: List&lt;String&gt;, attachment: Attachment?, settings: Settings, messageId: Long? = null )</ID>
     <ID>NestedBlockDepth:MessagingUtils.kt$MessagingUtils$fun updateSmsMessageSendingStatus(messageUri: Uri?, type: Int)</ID>
+    <ID>NestedBlockDepth:NotificationHelper.kt$NotificationHelper$@SuppressLint("NewApi") fun showMessageNotification( messageId: Long, address: String, body: String, threadId: Long, bitmap: Bitmap?, sender: String?, alertOnlyOnce: Boolean = false, hasAutoReminder: Boolean = false )</ID>
+    <ID>NestedBlockDepth:ReminderHelper.kt$ReminderHelper$private fun parseDateTimeStrict(dateStr: String, timeStr: String, formats: List&lt;String&gt;, nowMillis: Long): Long?</ID>
+    <ID>NestedBlockDepth:ReminderHelper.kt$ReminderHelper$private fun parseFlexibleDateAtNineAm(rawDate: String, nowMillis: Long): Long?</ID>
     <ID>NestedBlockDepth:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$override fun updateAndroidDatabase(context: Context, intent: Intent, receiverResultCode: Int)</ID>
-    <ID>NestedBlockDepth:ThreadActivity.kt$ThreadActivity$private fun setupButtons()</ID>
     <ID>NestedBlockDepth:ThreadAdapter.kt$ThreadAdapter$private fun setupSentMessageView(messageBinding: ItemMessageBinding, message: Message)</ID>
     <ID>NestedBlockDepth:ThreadAdapter.kt$ThreadAdapter$private fun setupView(holder: ViewHolder, view: View, message: Message)</ID>
+    <ID>ParameterNaming:MainActivity.kt$MainActivity$onFilterSelected</ID>
+    <ID>ParameterNaming:MainActivity.kt$MainActivity$onToggleCompleted</ID>
     <ID>PrintStackTrace:Context.kt$e</ID>
     <ID>PrintStackTrace:ScheduledMessageReceiver.kt$ScheduledMessageReceiver$e</ID>
     <ID>PrintStackTrace:SmsManager.kt$e</ID>
+    <ID>ReturnCount:MainActivity.kt$MainActivity$private fun isPersonal(conversation: Conversation): Boolean</ID>
     <ID>ReturnCount:MapDeserializerDoubleAsIntFix.kt$MapDeserializerDoubleAsIntFix$fun read(element: JsonElement): Any?</ID>
+    <ID>ReturnCount:ReminderHelper.kt$ReminderHelper$internal fun parseReminder( body: String, smsId: Long, threadId: Long, senderAddress: String = "", senderName: String = "", nowMillis: Long = System.currentTimeMillis() ): Reminder?</ID>
+    <ID>ReturnCount:ReminderHelper.kt$ReminderHelper$private fun parseBillReminder( body: String, smsId: Long, threadId: Long, senderAddress: String, senderName: String, nowMillis: Long ): Reminder?</ID>
+    <ID>ReturnCount:ReminderHelper.kt$ReminderHelper$private fun parseFlexibleDateAtNineAm(rawDate: String, nowMillis: Long): Long?</ID>
     <ID>SpreadOperator:Context.kt$(*scheduledMessages)</ID>
     <ID>SpreadOperator:MainActivity.kt$MainActivity$(*currentMessages.toTypedArray())</ID>
     <ID>SpreadOperator:ThreadActivity.kt$ThreadActivity$(*currentMessages.toTypedArray())</ID>
@@ -192,7 +331,6 @@
     <ID>TooGenericExceptionCaught:SmsManager.kt$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SmsSender.kt$SmsSender$e: Exception</ID>
     <ID>TooGenericExceptionCaught:SmsStatusDeliveredReceiver.kt$SmsStatusDeliveredReceiver$e: NullPointerException</ID>
-    <ID>TooGenericExceptionCaught:ThreadActivity.kt$ThreadActivity$e: Error</ID>
     <ID>TooGenericExceptionCaught:ThreadActivity.kt$ThreadActivity$e: Exception</ID>
     <ID>TooGenericExceptionCaught:ThreadAdapter.kt$ThreadAdapter$e: Exception</ID>
     <ID>TooGenericExceptionCaught:VCardParser.kt$e: Exception</ID>
@@ -209,11 +347,36 @@
     <ID>TooManyFunctions:MessagesDao.kt$MessagesDao</ID>
     <ID>TooManyFunctions:MessagesWriter.kt$MessagesWriter</ID>
     <ID>TooManyFunctions:RecycleBinConversationsActivity.kt$RecycleBinConversationsActivity : SimpleActivity</ID>
+    <ID>TooManyFunctions:ReminderHelper.kt$ReminderHelper</ID>
     <ID>TooManyFunctions:SearchResultsAdapter.kt$SearchResultsAdapter : MyRecyclerViewAdapter</ID>
     <ID>TooManyFunctions:SettingsActivity.kt$SettingsActivity : SimpleActivity</ID>
     <ID>TooManyFunctions:ShortcutHelper.kt$ShortcutHelper</ID>
     <ID>TooManyFunctions:ThreadActivity.kt$ThreadActivity : SimpleActivity</ID>
     <ID>TooManyFunctions:ThreadAdapter.kt$ThreadAdapter : MyRecyclerViewListAdapter</ID>
+    <ID>UnusedParameter:MainActivity.kt$MainActivity$searchedText: String</ID>
+    <ID>UnusedParameter:ThreadActivity.kt$ThreadActivity$intent: Intent?</ID>
+    <ID>UnusedParameter:ThreadActivity.kt$ThreadActivity$message: Message</ID>
+    <ID>UnusedParameter:ThreadActivity.kt$ThreadActivity$uri: Uri</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun addAttachment(uri: Uri)</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun addContactAttachment(uri: Uri)</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun addNumberToContact()</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun askConfirmRestoreAll()</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun buildMessageAttachments(): List&lt;MessageAttachment&gt;</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun copyNumberToClipboard()</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun getAttachmentSelections(): List&lt;AttachmentSelection&gt;</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun managePeople()</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun markAsUnread()</ID>
+    <ID>UnusedPrivateMember:ThreadActivity.kt$ThreadActivity$private fun saveAttachments(intent: Intent?)</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity$private var allMessagesFetched = false</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity$private var capturedImageUri: Uri? = null</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity$private var isJumpingToMessage = false</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity$private var isScheduledMessage: Boolean = false</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity$private var loadingOlderMessages = false</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity.Companion$private const val PREFETCH_THRESHOLD = 45</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity.Companion$private const val SCROLL_TO_BOTTOM_FAB_LIMIT = 20</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity.Companion$private const val TYPE_DELETE = 16</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity.Companion$private const val TYPE_EDIT = 14</ID>
+    <ID>UnusedPrivateProperty:ThreadActivity.kt$ThreadActivity.Companion$private const val TYPE_SEND = 15</ID>
     <ID>UseCheckOrError:AttachmentUtils.kt$AttachmentUtils$throw IllegalStateException()</ID>
     <ID>UseCheckOrError:MessagesImporter.kt$MessagesImporter$throw IllegalStateException()</ID>
     <ID>UseRequire:SmsSender.kt$SmsSender$throw IllegalArgumentException("SmsSender: empty text message")</ID>
@@ -226,7 +389,37 @@
     <ID>WildcardImport:AttachmentsAdapter.kt$import org.fossify.messages.helpers.*</ID>
     <ID>WildcardImport:DirectReplyReceiver.kt$import org.fossify.messages.extensions.*</ID>
     <ID>WildcardImport:JsonElement.kt$import com.google.gson.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.animation.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.material.icons.filled.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import org.fossify.commons.extensions.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import org.fossify.commons.helpers.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import org.fossify.messages.extensions.*</ID>
+    <ID>WildcardImport:MainActivity.kt$import org.fossify.messages.helpers.*</ID>
     <ID>WildcardImport:ManageBlockedKeywordsAdapter.kt$import android.view.*</ID>
+    <ID>WildcardImport:RemindersDao.kt$import androidx.room.*</ID>
+    <ID>WildcardImport:SettingsActivity.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:SettingsActivity.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:SettingsActivity.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:SettingsActivity.kt$import org.fossify.commons.dialogs.*</ID>
+    <ID>WildcardImport:SettingsActivity.kt$import org.fossify.commons.extensions.*</ID>
+    <ID>WildcardImport:SettingsActivity.kt$import org.fossify.commons.helpers.*</ID>
+    <ID>WildcardImport:SettingsActivity.kt$import org.fossify.messages.extensions.*</ID>
+    <ID>WildcardImport:SettingsActivity.kt$import org.fossify.messages.helpers.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import androidx.compose.animation.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import androidx.compose.foundation.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import androidx.compose.foundation.layout.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import androidx.compose.material.icons.filled.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import androidx.compose.material3.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import androidx.compose.runtime.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import org.fossify.commons.extensions.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import org.fossify.commons.helpers.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import org.fossify.messages.extensions.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import org.fossify.messages.helpers.*</ID>
+    <ID>WildcardImport:ThreadActivity.kt$import org.fossify.messages.models.ThreadItem.*</ID>
     <ID>WildcardImport:VCard.kt$import ezvcard.property.*</ID>
     <ID>WildcardImport:VCardViewerAdapter.kt$import org.fossify.commons.extensions.*</ID>
   </CurrentIssues>

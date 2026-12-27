@@ -137,7 +137,7 @@ class SmsReceiver : BroadcastReceiver() {
         )
 
         context.messagesDB.insertOrUpdate(message)
-        ReminderHelper.parseAndSaveReminder(
+        val hasAutoReminder = ReminderHelper.parseAndSaveReminder(
             context = context,
             body = body,
             smsId = newMessageId,
@@ -158,7 +158,8 @@ class SmsReceiver : BroadcastReceiver() {
             senderName = senderName,
             body = body,
             threadId = threadId,
-            bitmap = bitmap
+            bitmap = bitmap,
+            hasAutoReminder = hasAutoReminder
         )
     }
 }

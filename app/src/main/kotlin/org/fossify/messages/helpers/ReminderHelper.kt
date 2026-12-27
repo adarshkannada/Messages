@@ -7,6 +7,7 @@ import java.text.ParsePosition
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.Pattern
 
 object ReminderHelper {
@@ -34,18 +35,24 @@ object ReminderHelper {
 
     private val ordinalPattern = Pattern.compile("\\b(\\d{1,2})(?:st|nd|rd|th)\\b", Pattern.CASE_INSENSITIVE)
 
+    private const val yearTokenRegex = "(?:\\d{4}|\\d{2})(?![A-Za-z0-9:]|\\s*(?:rs\\.?|inr|₹|/-))"
+
     private const val dateTokenRegex =
-        "(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?[\\s-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*(?:[\\s,-]+\\d{2,4})?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{2,4})?)"
+        "(?:\\d{4}-\\d{1,2}-\\d{1,2}|\\d{1,2}[-/.]\\d{1,2}[-/.]\\d{2,4}|\\d{1,2}(?:st|nd|rd|th)?[\\s-]+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*(?:[\\s,-]+$yearTokenRegex)?|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+$yearTokenRegex)?)"
+
+    private const val relativeDateTokenRegex = "\\b(?:today|tonight|tomorrow)\\b"
+
+    private const val dateOrRelativeTokenRegex = "$dateTokenRegex|$relativeDateTokenRegex"
 
     private val cueDatePattern = Pattern.compile(
-        "(?:next\\s+due\\s+(?:date\\s+)?(?:is\\s+)?(?:on|by)?|due\\s+date\\s*(?:is|:|-)?|due\\s+(?:on|by)|pay(?:able)?\\s+(?:on\\s+or\\s+)?(?:by|before)|last\\s+date\\s+(?:to\\s+pay|for\\s+payment)?\\s*(?:is|:|-)?|expires?\\s+(?:on|by)|expiring\\s+(?:on|by)|expiry\\s+date\\s*(?:is|:|-)?|valid\\s+(?:till|until|upto|up\\s+to)|auto[\\s-]?debit(?:ed)?\\s+(?:on|scheduled\\s+(?:for|on))|on\\s+or\\s+before|renew(?:al)?\\s+(?:due\\s+)?(?:on|by))\\s*[:\\-]?\\s*($dateTokenRegex)",
+        "(?:next\\s+due\\s+(?:date\\s+)?(?:is\\s+)?(?:on|by)?|due\\s+date\\s*(?:is|:|-)?|due\\s+(?:on|by)?|last\\s+date\\s+(?:to\\s+pay|for\\s+payment)?\\s*(?:is|:|-)?|expires?\\s+(?:on|by)?|expiring\\s+(?:on|by)?|expiry\\s+date\\s*(?:is|:|-)?|valid\\s+(?:till|until|upto|up\\s+to)|auto[\\s-]?debit(?:ed)?\\s+(?:on|scheduled\\s+(?:for|on))|on\\s+or\\s+before|renew(?:al)?\\s+(?:due\\s+)?(?:on|by)|\\b(?:pay|payable|clear|settle|recharge|renew)\\b[^.;\\n]{0,40}?\\b(?:on\\s+or\\s+)?(?:by|before|on|till|until)|\\bremind(?:er)?\\b[^.;\\n]{0,40}?\\b(?:by|before|on|for))\\s*[:\\-]?\\s*($dateOrRelativeTokenRegex)",
         Pattern.CASE_INSENSITIVE
     )
 
-    private val fallbackDatePattern = Pattern.compile("\\b($dateTokenRegex)\\b", Pattern.CASE_INSENSITIVE)
+    private val fallbackDatePattern = Pattern.compile("\\b($dateTokenRegex)\\b|($relativeDateTokenRegex)", Pattern.CASE_INSENSITIVE)
 
     private val futureCuePattern = Pattern.compile(
-        "\\b(?:next\\s+due|due\\s+on|due\\s+by|due\\s+date|pay\\s+by|payable\\s+by|last\\s+date\\s+to\\s+pay|expires?\\s+on|expiring\\s+on|expiry\\s+date|valid\\s+till|auto[\\s-]?debit\\s+on)\\b",
+        "\\b(?:next\\s+(?:due|bill|payment)|due\\s+(?:on|by|date|today|tonight|tomorrow)|last\\s+date\\s+(?:to\\s+pay|for\\s+payment)|expires?\\s+(?:on|by|today|tonight|tomorrow)|expiring\\s+(?:on|by|today|tonight|tomorrow)|expiry\\s+date|valid\\s+(?:till|until|upto)|auto[\\s-]?debit\\s+(?:on|scheduled)|(?:pay|payable|clear|settle)\\b[^.;\\n]{0,40}?\\b(?:on\\s+or\\s+)?(?:by|before|till|until))\\b",
         Pattern.CASE_INSENSITIVE
     )
 
@@ -54,17 +61,19 @@ object ReminderHelper {
         Pattern.CASE_INSENSITIVE
     )
 
-    private val billIntentKeywords = listOf(
-        "bill", "due", "payable", "last date", "statement", "minimum due", "min due",
-        "total due", "auto-debit", "autodebit", "auto pay", "autopay", "emi",
-        "premium", "recharge", "expires", "expiry", "expiring", "renew", "renewal",
-        "overdue", "valid till", "validity", "credit card"
+    private val otpExclusionPattern = Pattern.compile(
+        "\\b(?:otp|one[\\s-]?time\\s+password|verification\\s+code|security\\s+code)\\b",
+        Pattern.CASE_INSENSITIVE
     )
 
-    private val fallbackActionKeywords = listOf(
-        "due", "payable", "pay by", "last date", "expires", "expiry", "expiring",
-        "overdue", "valid till", "validity", "renew", "renewal", "auto-debit",
-        "autodebit", "auto pay", "autopay", "recharge"
+    private val billIntentPattern = Pattern.compile(
+        "\\b(?:bills?|due|payable|payment|last\\s+date|statement|minimum\\s+due|min\\s+due|total\\s+due|auto[\\s-]?debit|auto[\\s-]?pay|emi|loan|installment|instalment|premium|policy|recharge|expires?|expiry|expiring|renew(?:al)?|overdue|valid\\s+till|validity|credit\\s+card|reminder|remind|pending|invoice|rent|subscription|membership|fees?)\\b",
+        Pattern.CASE_INSENSITIVE
+    )
+
+    private val fallbackActionPattern = Pattern.compile(
+        "\\b(?:due|payable|last\\s+date|expires?|expiry|expiring|overdue|valid\\s+till|validity|renew(?:al)?|auto[\\s-]?debit|auto[\\s-]?pay|recharge|reminder|remind|pending|to\\s+be\\s+paid|avoid\\s+late)\\b",
+        Pattern.CASE_INSENSITIVE
     )
 
     private val cardSuffixPattern = Pattern.compile(
@@ -72,15 +81,30 @@ object ReminderHelper {
         Pattern.CASE_INSENSITIVE
     )
 
+    private const val prioritizedAmountLabelRegex =
+        "(?:total\\s+(?:amt\\.?\\s*|amount\\s*)?due|bill\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|recharge\\s+(?:with|of)?|payable\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|emi\\s+(?:of|is)?|premium\\s+(?:of|is)?)"
+
     private val prioritizedAmountPattern = Pattern.compile(
-        "(?:total\\s+(?:amt\\.?\\s*|amount\\s*)?due|bill\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|recharge\\s+(?:with|of)?|payable\\s+(?:amt\\.?\\s*|amount\\s*)?(?:of|is|:)?|emi\\s+(?:of|is)?|premium\\s+(?:of|is)?)\\s*(?:rs\\.?|inr|₹)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)",
+        "$prioritizedAmountLabelRegex\\s*(?:rs\\.?|inr|₹)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)",
+        Pattern.CASE_INSENSITIVE
+    )
+
+    private val prioritizedSuffixAmountPattern = Pattern.compile(
+        "$prioritizedAmountLabelRegex\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)\\s*(?:rs\\.?|inr|₹|/-)(?![A-Za-z0-9])",
         Pattern.CASE_INSENSITIVE
     )
 
     private val generalAmountPattern = Pattern.compile(
-        "(?:rs\\.?|inr|₹)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)",
+        "(?<![A-Za-z0-9])(?:rs\\.?|inr|₹)\\s*([0-9][0-9,]*(?:\\.\\d{1,2})?)",
         Pattern.CASE_INSENSITIVE
     )
+
+    private val suffixAmountPattern = Pattern.compile(
+        "(?<![A-Za-z0-9])([0-9][0-9,]*(?:\\.\\d{1,2})?)\\s*(?:rs\\.?|inr|₹|/-)(?![A-Za-z0-9])",
+        Pattern.CASE_INSENSITIVE
+    )
+
+    private val keywordPatternCache = ConcurrentHashMap<String, Pattern>()
 
     private val dltWrapperPattern = Pattern.compile("^[A-Za-z]{2}-([A-Za-z0-9]+)(?:-[A-Za-z])?$")
 
@@ -147,12 +171,12 @@ object ReminderHelper {
         threadId: Long,
         senderAddress: String = "",
         senderName: String = ""
-    ) {
-        if (body.isBlank()) return
+    ): Boolean {
+        if (body.isBlank()) return false
 
         val dao = context.getMessagesDB().RemindersDao()
         if ((smsId > 0L) && (dao.getReminderBySmsId(smsId) != null)) {
-            return
+            return true
         }
 
         val reminder = parseReminder(
@@ -161,9 +185,10 @@ object ReminderHelper {
             threadId = threadId,
             senderAddress = senderAddress,
             senderName = senderName
-        ) ?: return
+        ) ?: return false
 
         dao.insert(reminder)
+        return true
     }
 
     internal fun parseReminder(
@@ -171,22 +196,23 @@ object ReminderHelper {
         smsId: Long,
         threadId: Long,
         senderAddress: String = "",
-        senderName: String = ""
+        senderName: String = "",
+        nowMillis: Long = System.currentTimeMillis()
     ): Reminder? {
         val normalizedBody = body.replace("\r", " ").replace("\n", " ").replace(Regex("\\s+"), " ").trim()
         if (normalizedBody.isEmpty()) return null
 
         // 1. Travel & Movie parsers (preserve explicit times)
-        parseKsrtc(normalizedBody, smsId, threadId)?.let { return it }
-        parseKsrtcDirect(normalizedBody, smsId, threadId)?.let { return it }
-        parseIrctc(normalizedBody, smsId, threadId)?.let { return it }
-        parseMovie(normalizedBody, smsId, threadId)?.let { return it }
+        parseKsrtc(normalizedBody, smsId, threadId, nowMillis)?.let { return it }
+        parseKsrtcDirect(normalizedBody, smsId, threadId, nowMillis)?.let { return it }
+        parseIrctc(normalizedBody, smsId, threadId, nowMillis)?.let { return it }
+        parseMovie(normalizedBody, smsId, threadId, nowMillis)?.let { return it }
 
         // 2. Credit card, broadband, mobile, utility, insurance, EMI bill parser (default 9:00 AM)
-        return parseBillReminder(normalizedBody, smsId, threadId, senderAddress, senderName)
+        return parseBillReminder(normalizedBody, smsId, threadId, senderAddress, senderName, nowMillis)
     }
 
-    private fun parseKsrtc(body: String, smsId: Long, threadId: Long): Reminder? {
+    private fun parseKsrtc(body: String, smsId: Long, threadId: Long, nowMillis: Long): Reminder? {
         val matcher = ksrtcPattern.matcher(body)
         if (!matcher.find()) return null
         val from = matcher.group(1)?.trim().orEmpty()
@@ -195,7 +221,7 @@ object ReminderHelper {
         val jnyDateStr = matcher.group(4)?.trim().orEmpty()
         val depTimeStr = matcher.group(5)?.trim().orEmpty()
 
-        val dueDate = parseDateTimeStrict(jnyDateStr, depTimeStr, listOf("dd MMMM HH:mm", "dd MMM HH:mm")) ?: return null
+        val dueDate = parseDateTimeStrict(jnyDateStr, depTimeStr, listOf("dd MMMM HH:mm", "dd MMM HH:mm"), nowMillis) ?: return null
         return Reminder(
             title = "KSRTC Bus: $from to $to (PNR: $pnr)".take(MAX_TITLE_LENGTH),
             dueDate = dueDate,
@@ -205,14 +231,14 @@ object ReminderHelper {
         )
     }
 
-    private fun parseKsrtcDirect(body: String, smsId: Long, threadId: Long): Reminder? {
+    private fun parseKsrtcDirect(body: String, smsId: Long, threadId: Long, nowMillis: Long): Reminder? {
         val matcher = ksrtcDirectPattern.matcher(body)
         if (!matcher.find()) return null
         val pnr = matcher.group(1)?.trim().orEmpty()
         val dojStr = matcher.group(2)?.trim().orEmpty()
         val timeStr = matcher.group(3)?.trim().orEmpty()
 
-        val dueDate = parseDateTimeStrict(dojStr, timeStr, listOf("dd-MMM-yyyy HH:mm")) ?: return null
+        val dueDate = parseDateTimeStrict(dojStr, timeStr, listOf("dd-MMM-yyyy HH:mm"), nowMillis) ?: return null
         return Reminder(
             title = "KSRTC Bus (PNR: $pnr)",
             dueDate = dueDate,
@@ -222,14 +248,14 @@ object ReminderHelper {
         )
     }
 
-    private fun parseIrctc(body: String, smsId: Long, threadId: Long): Reminder? {
+    private fun parseIrctc(body: String, smsId: Long, threadId: Long, nowMillis: Long): Reminder? {
         val matcher = irctcPattern.matcher(body)
         if (!matcher.find()) return null
         val pnr = matcher.group(1)?.trim().orEmpty()
         val dojStr = matcher.group(3)?.trim().orEmpty()
         val dpTimeStr = matcher.group(4)?.trim().orEmpty()
 
-        val dueDate = parseDateTimeStrict(dojStr, dpTimeStr, listOf("dd-MM-yy HH:mm")) ?: return null
+        val dueDate = parseDateTimeStrict(dojStr, dpTimeStr, listOf("dd-MM-yy HH:mm"), nowMillis) ?: return null
         return Reminder(
             title = "Train Journey (PNR: $pnr)",
             dueDate = dueDate,
@@ -239,14 +265,14 @@ object ReminderHelper {
         )
     }
 
-    private fun parseMovie(body: String, smsId: Long, threadId: Long): Reminder? {
+    private fun parseMovie(body: String, smsId: Long, threadId: Long, nowMillis: Long): Reminder? {
         val matcher = moviePattern.matcher(body)
         if (!matcher.find()) return null
         val timeStr = matcher.group(1)?.trim().orEmpty()
         val dateStr = matcher.group(2)?.trim().orEmpty()
 
         val formats = listOf("dd MMMM yyyy HH:mm", "dd MMM yyyy HH:mm", "dd MMMM HH:mm", "dd MMM HH:mm")
-        val dueDate = parseDateTimeStrict(dateStr, timeStr, formats) ?: return null
+        val dueDate = parseDateTimeStrict(dateStr, timeStr, formats, nowMillis) ?: return null
         return Reminder(
             title = "Movie Show",
             dueDate = dueDate,
@@ -261,21 +287,29 @@ object ReminderHelper {
         smsId: Long,
         threadId: Long,
         senderAddress: String,
-        senderName: String
+        senderName: String,
+        nowMillis: Long
     ): Reminder? {
         val lower = body.lowercase(Locale.ENGLISH)
 
-        // Intent gate: must contain at least one bill/due/expiry keyword
-        if (billIntentKeywords.none { lower.contains(it) }) {
+        // Intent gate: must contain at least one bill/payment/due/expiry/reminder keyword (word-boundary safe)
+        if (!billIntentPattern.matcher(body).find()) {
             return null
         }
+
+        // Skip OTP/verification SMS — never create bill reminders from one-time codes
+        if (otpExclusionPattern.matcher(body).find()) {
+            return null
+        }
+
+        val hasFutureCue = futureCuePattern.matcher(body).find()
 
         // Skip payment-received / already-paid SMS unless a future due date is explicitly stated
-        if (paidConfirmationPattern.matcher(body).find() && !futureCuePattern.matcher(body).find()) {
+        if (paidConfirmationPattern.matcher(body).find() && !hasFutureCue) {
             return null
         }
 
-        val dueDate = extractBillDueDate(body) ?: return null
+        val dueDate = extractBillDueDate(body, nowMillis) ?: return null
         val category = detectBillCategory(lower)
         val provider = extractProviderName(body, senderAddress, senderName)
         val cardSuffix = extractCardSuffix(body)
@@ -291,23 +325,22 @@ object ReminderHelper {
         )
     }
 
-    private fun extractBillDueDate(body: String): Long? {
+    private fun extractBillDueDate(body: String, nowMillis: Long): Long? {
         val cueMatcher = cueDatePattern.matcher(body)
         while (cueMatcher.find()) {
             val rawDate = cueMatcher.group(1)?.trim().orEmpty()
-            parseFlexibleDateAtNineAm(rawDate)?.let { return it }
+            parseFlexibleDateAtNineAm(rawDate, nowMillis)?.let { return it }
         }
 
         // Fallback to any valid date in the bill SMS only if an explicit action/due keyword is present
         // (avoids creating bogus reminders from statement-period-generated SMS without a due date).
-        val lower = body.lowercase(Locale.ENGLISH)
-        if (fallbackActionKeywords.none { lower.contains(it) }) {
+        if (!fallbackActionPattern.matcher(body).find()) {
             return null
         }
         val fallbackMatcher = fallbackDatePattern.matcher(body)
         while (fallbackMatcher.find()) {
-            val rawDate = fallbackMatcher.group(1)?.trim().orEmpty()
-            parseFlexibleDateAtNineAm(rawDate)?.let { return it }
+            val rawDate = (fallbackMatcher.group(1) ?: fallbackMatcher.group(2))?.trim().orEmpty()
+            parseFlexibleDateAtNineAm(rawDate, nowMillis)?.let { return it }
         }
         return null
     }
@@ -377,16 +410,19 @@ object ReminderHelper {
     }
 
     private fun extractAmount(body: String): String? {
-        val priorityMatcher = prioritizedAmountPattern.matcher(body)
-        val raw = if (priorityMatcher.find()) {
-            priorityMatcher.group(1)
-        } else {
-            val generalMatcher = generalAmountPattern.matcher(body)
-            if (generalMatcher.find()) generalMatcher.group(1) else null
-        } ?: return null
+        val raw = findFirstGroup(prioritizedAmountPattern, body)
+            ?: findFirstGroup(prioritizedSuffixAmountPattern, body)
+            ?: findFirstGroup(generalAmountPattern, body)
+            ?: findFirstGroup(suffixAmountPattern, body)
+            ?: return null
 
         val cleaned = raw.removeSuffix(".00")
         return "Rs. $cleaned"
+    }
+
+    private fun findFirstGroup(pattern: Pattern, text: String): String? {
+        val matcher = pattern.matcher(text)
+        return if (matcher.find()) matcher.group(1) else null
     }
 
     private fun buildBillTitle(
@@ -414,9 +450,32 @@ object ReminderHelper {
         return "$label$suffixPart$amountPart".take(MAX_TITLE_LENGTH)
     }
 
-    private fun parseFlexibleDateAtNineAm(rawDate: String): Long? {
+    private fun parseFlexibleDateAtNineAm(rawDate: String, nowMillis: Long): Long? {
         val normalized = normalizeDateText(rawDate)
         if (normalized.isEmpty()) return null
+
+        when (normalized.lowercase(Locale.ENGLISH)) {
+            "today", "tonight" -> {
+                return Calendar.getInstance().apply {
+                    timeInMillis = nowMillis
+                    set(Calendar.HOUR_OF_DAY, DEFAULT_REMINDER_HOUR)
+                    set(Calendar.MINUTE, DEFAULT_REMINDER_MINUTE)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+            }
+
+            "tomorrow" -> {
+                return Calendar.getInstance().apply {
+                    timeInMillis = nowMillis
+                    add(Calendar.DAY_OF_YEAR, 1)
+                    set(Calendar.HOUR_OF_DAY, DEFAULT_REMINDER_HOUR)
+                    set(Calendar.MINUTE, DEFAULT_REMINDER_MINUTE)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+            }
+        }
 
         for (format in dateFormatsWithYear) {
             parseStrictExact(normalized, format)?.let { millis ->
@@ -431,8 +490,7 @@ object ReminderHelper {
             }
         }
 
-        val now = System.currentTimeMillis()
-        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+        val currentYear = Calendar.getInstance().apply { timeInMillis = nowMillis }.get(Calendar.YEAR)
         for (format in dateFormatsWithoutYear) {
             val formatWithYear = "$format yyyy"
             for (yearOffset in listOf(0, 1)) {
@@ -445,7 +503,7 @@ object ReminderHelper {
                         set(Calendar.SECOND, 0)
                         set(Calendar.MILLISECOND, 0)
                     }
-                    if (yearOffset == 1 || cal.timeInMillis >= now - PAST_ROLLOVER_THRESHOLD_MS) {
+                    if (yearOffset == 1 || cal.timeInMillis >= nowMillis - PAST_ROLLOVER_THRESHOLD_MS) {
                         return cal.timeInMillis
                     }
                 }
@@ -455,18 +513,17 @@ object ReminderHelper {
         return null
     }
 
-    private fun parseDateTimeStrict(dateStr: String, timeStr: String, formats: List<String>): Long? {
+    private fun parseDateTimeStrict(dateStr: String, timeStr: String, formats: List<String>, nowMillis: Long): Long? {
         val normalizedDate = normalizeDateText(dateStr)
         val combined = "$normalizedDate ${timeStr.trim()}"
-        val now = System.currentTimeMillis()
-        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+        val currentYear = Calendar.getInstance().apply { timeInMillis = nowMillis }.get(Calendar.YEAR)
         for (format in formats) {
             if (!format.contains("y")) {
                 val formatWithYear = "$format yyyy"
                 for (yearOffset in listOf(0, 1)) {
                     val targetYear = currentYear + yearOffset
                     parseStrictExact("$normalizedDate ${timeStr.trim()} $targetYear", formatWithYear)?.let { millis ->
-                        if (yearOffset == 1 || millis >= now - PAST_ROLLOVER_THRESHOLD_MS) {
+                        if (yearOffset == 1 || millis >= nowMillis - PAST_ROLLOVER_THRESHOLD_MS) {
                             return millis
                         }
                     }
@@ -502,6 +559,17 @@ object ReminderHelper {
     }
 
     private fun containsAny(text: String, vararg keywords: String): Boolean {
-        return keywords.any { text.contains(it) }
+        return keywords.any { keyword ->
+            val trimmed = keyword.trim()
+            val compiled = keywordPatternCache.getOrPut(trimmed) {
+                val pattern = if (trimmed.length <= 4 && !trimmed.contains(" ")) {
+                    "\\b${Pattern.quote(trimmed)}\\b"
+                } else {
+                    Pattern.quote(trimmed)
+                }
+                Pattern.compile(pattern, Pattern.CASE_INSENSITIVE)
+            }
+            compiled.matcher(text).find()
+        }
     }
 }
