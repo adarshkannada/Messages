@@ -199,21 +199,23 @@ class NotificationHelper(private val context: Context) {
             if (otpMatch != null) {
                 if (showOtpPublicly) {
                     setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    val publicTitle = sender?.takeIf { it.isNotBlank() } ?: address
                     if (context.config.lockScreenVisibilitySetting != LOCK_SCREEN_SENDER_MESSAGE) {
-                        setContentTitle(sender ?: address)
+                        setContentTitle(publicTitle)
                         setContentText(displayBody)
                         setStyle(NotificationCompat.BigTextStyle().bigText(displayBody))
                     }
-                    val publicNotification = NotificationCompat.Builder(context, notificationChannelId)
+                    val publicBuilder = NotificationCompat.Builder(context, notificationChannelId)
                         .setSmallIcon(R.drawable.ic_messenger)
                         .setColor(primaryColor)
-                        .setContentTitle(sender ?: address)
+                        .setContentTitle(publicTitle)
                         .setContentText(displayBody)
                         .setStyle(NotificationCompat.BigTextStyle().bigText(displayBody))
+                        .setContentIntent(contentPendingIntent)
                         .setCategory(Notification.CATEGORY_MESSAGE)
                         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                        .build()
-                    setPublicVersion(publicNotification)
+                        .addAction(copyOtpAction)
+                    setPublicVersion(publicBuilder.build())
                 } else {
                     setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 }
@@ -249,7 +251,7 @@ class NotificationHelper(private val context: Context) {
                 shortcut = context.shortcutHelper.createOrUpdateShortcut(threadId)
                 builder.setShortcutInfo(shortcut)
                 notificationManager.notify(notificationId, builder.build())
-                if (showOtpPublicly) {
+                if (showOtpPublicly && !alertOnlyOnce) {
                     wakeScreenForOtp()
                 }
                 context.shortcutHelper.reportReceiveMessageUsage(threadId)
@@ -257,7 +259,7 @@ class NotificationHelper(private val context: Context) {
         } else {
             builder.setShortcutInfo(shortcut)
             notificationManager.notify(notificationId, builder.build())
-            if (showOtpPublicly) {
+            if (showOtpPublicly && !alertOnlyOnce) {
                 wakeScreenForOtp()
             }
             ensureBackgroundThread {
@@ -272,7 +274,7 @@ class NotificationHelper(private val context: Context) {
             val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return
             if (!powerManager.isInteractive) {
                 val wakeLock = powerManager.newWakeLock(
-                    PowerManager.SCREEN_DIM_WAKE_LOCK or
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
                         PowerManager.ACQUIRE_CAUSES_WAKEUP or
                         PowerManager.ON_AFTER_RELEASE,
                     OTP_WAKE_LOCK_TAG
