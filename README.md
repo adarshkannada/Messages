@@ -33,6 +33,16 @@ A clean, offline Android SMS app that keeps your inbox organized.
 .\scripts\build-signed-apk.ps1
 ```
 
+## Release Tagging
+
+```powershell
+# Create an annotated tag
+git tag -a v1.13 -m "comment"
+
+# Push the tag to origin
+git push origin v1.13
+```
+
 ## Changelog
 
 See [mychanges.md](mychanges.md).
