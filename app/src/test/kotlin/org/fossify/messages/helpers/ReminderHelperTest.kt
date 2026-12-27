@@ -118,6 +118,150 @@ class ReminderHelperTest {
         assertNull(ReminderHelper.parseReminder("Hey, are we still on for lunch today?", smsId = 13L, threadId = 1L))
     }
 
+    @Test
+    fun reportedBillReminderSms_withInterveningWordsAndSuffixAmount() {
+        val sms = "reminder to pay bill by dec 29 2000rs"
+        val reminder = ReminderHelper.parseReminder(
+            body = sms,
+            smsId = 14L,
+            threadId = 20L,
+            nowMillis = fixedNowDec27()
+        )
+
+        assertNotNull(reminder)
+        assertEquals("Bill Payment - Rs. 2000", reminder!!.title)
+        assertDate(reminder.dueDate, 2026, Calendar.DECEMBER, 29, 9, 0)
+
+        val spaced = ReminderHelper.parseReminder(
+            body = "reminder to pay bill by dec 29 2000 rs",
+            smsId = 140L,
+            threadId = 20L,
+            nowMillis = fixedNowDec27()
+        )
+        assertNotNull(spaced)
+        assertEquals("Bill Payment - Rs. 2000", spaced!!.title)
+        assertDate(spaced.dueDate, 2026, Calendar.DECEMBER, 29, 9, 0)
+    }
+
+    @Test
+    fun payBillWithInterveningWords_beforeAndOnOrBefore() {
+        val sms1 = "Please pay your electricity bill before 15 Jan 2027."
+        val r1 = ReminderHelper.parseReminder(sms1, smsId = 15L, threadId = 21L, senderAddress = "BZ-BESCOM-S", nowMillis = fixedNowDec27())
+        assertNotNull(r1)
+        assertEquals("BESCOM Electricity Bill", r1!!.title)
+        assertDate(r1.dueDate, 2027, Calendar.JANUARY, 15, 9, 0)
+
+        val sms2 = "Clear your credit card bill on or before 5th Feb 2027. Amount 2,499.50 INR"
+        val r2 = ReminderHelper.parseReminder(sms2, smsId = 16L, threadId = 22L, senderAddress = "AD-HDFCBK-S", nowMillis = fixedNowDec27())
+        assertNotNull(r2)
+        assertEquals("HDFC Credit Card - Rs. 2,499.50", r2!!.title)
+        assertDate(r2.dueDate, 2027, Calendar.FEBRUARY, 5, 9, 0)
+    }
+
+    @Test
+    fun suffixAmounts_areExtractedAndNormalized() {
+        val cases = listOf(
+            "Reminder: pay rent of 15000rs by 1st Jan" to "Rs. 15000",
+            "Pay internet bill 999/- by 30 Dec" to "Rs. 999",
+            "Mobile bill due tomorrow 499.00 rs." to "Rs. 499",
+            "Electricity bill due today 1,250.50 INR" to "Rs. 1,250.50",
+            "Water bill due on 31 Dec 500₹" to "Rs. 500"
+        )
+        cases.forEachIndexed { idx, (sms, expectedAmount) ->
+            val r = ReminderHelper.parseReminder(sms, smsId = 100L + idx, threadId = 30L, nowMillis = fixedNowDec27())
+            assertNotNull("Expected reminder for: $sms", r)
+            assertTrue("Expected '$expectedAmount' in '${r!!.title}' for '$sms'", r.title.endsWith(expectedAmount))
+        }
+    }
+
+    @Test
+    fun relativeDates_todayTonightTomorrow_resolveFromNowMillis() {
+        val now = fixedNowDec27()
+
+        val tomorrow = ReminderHelper.parseReminder(
+            "Your Jio plan expires tomorrow. Recharge 299rs.",
+            smsId = 20L,
+            threadId = 23L,
+            senderAddress = "VM-JIOINF-S",
+            nowMillis = now
+        )
+        assertNotNull(tomorrow)
+        assertEquals("Jio Mobile - Rs. 299", tomorrow!!.title)
+        assertDate(tomorrow.dueDate, 2026, Calendar.DECEMBER, 28, 9, 0)
+
+        val today = ReminderHelper.parseReminder(
+            "Electricity bill due today, 1200 INR.",
+            smsId = 21L,
+            threadId = 24L,
+            nowMillis = now
+        )
+        assertNotNull(today)
+        assertEquals("Electricity Bill - Rs. 1200", today!!.title)
+        assertDate(today.dueDate, 2026, Calendar.DECEMBER, 27, 9, 0)
+
+        val tonight = ReminderHelper.parseReminder(
+            "Rent payment due tonight 15000/-",
+            smsId = 22L,
+            threadId = 25L,
+            nowMillis = now
+        )
+        assertNotNull(tonight)
+        assertDate(tonight!!.dueDate, 2026, Calendar.DECEMBER, 27, 9, 0)
+    }
+
+    @Test
+    fun paidReceiptWithNextDueDate_createsReminderForFutureDate() {
+        val sms = "Thank you for your payment of Rs. 2,000. Your next bill is due on 29 Jan 2027."
+        val reminder = ReminderHelper.parseReminder(sms, smsId = 23L, threadId = 26L, nowMillis = fixedNowDec27())
+
+        assertNotNull(reminder)
+        assertDate(reminder!!.dueDate, 2027, Calendar.JANUARY, 29, 9, 0)
+    }
+
+    @Test
+    fun otpAndWordBoundaryNegativeCases_returnNull() {
+        val now = fixedNowDec27()
+        assertNull(
+            ReminderHelper.parseReminder(
+                "Your OTP for bill payment of Rs. 500 is 123456. Valid till today.",
+                smsId = 30L,
+                threadId = 1L,
+                nowMillis = now
+            )
+        )
+        assertNull(
+            ReminderHelper.parseReminder(
+                "Thanks for your feedback! See you on 29 Dec.",
+                smsId = 31L,
+                threadId = 1L,
+                nowMillis = now
+            )
+        )
+        assertNull(
+            ReminderHelper.parseReminder(
+                "Coffee bill paid yesterday, let's meet tomorrow",
+                smsId = 32L,
+                threadId = 1L,
+                nowMillis = now
+            )
+        )
+        assertNull(
+            ReminderHelper.parseReminder(
+                "Hey, call me tomorrow about lunch",
+                smsId = 33L,
+                threadId = 1L,
+                nowMillis = now
+            )
+        )
+    }
+
+    private fun fixedNowDec27(): Long {
+        return Calendar.getInstance().apply {
+            set(2026, Calendar.DECEMBER, 27, 12, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
     private fun assertDate(millis: Long, year: Int, month: Int, day: Int, hour: Int, minute: Int) {
         val cal = Calendar.getInstance().apply { timeInMillis = millis }
         assertEquals("year", year, cal.get(Calendar.YEAR))
