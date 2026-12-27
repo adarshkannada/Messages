@@ -11,7 +11,8 @@ class ReminderHelperTest {
 
     @Test
     fun creditCardBill_extractsBankCardAmountAndDefaultNineAm() {
-        val sms = "HDFC Bank: Total due for Credit Card XX1234 is Rs. 12,450.00. Min due Rs. 625.00. Pay by 05 Jan 2027 to avoid late fee."
+        val sms = "HDFC Bank: Total due for Credit Card XX1234 is Rs. 12,450.00. " +
+            "Min due Rs. 625.00. Pay by 05 Jan 2027 to avoid late fee."
         val reminder = ReminderHelper.parseReminder(sms, smsId = 1L, threadId = 10L, senderAddress = "AD-HDFCBK-S")
 
         assertNotNull(reminder)
@@ -146,13 +147,25 @@ class ReminderHelperTest {
     @Test
     fun payBillWithInterveningWords_beforeAndOnOrBefore() {
         val sms1 = "Please pay your electricity bill before 15 Jan 2027."
-        val r1 = ReminderHelper.parseReminder(sms1, smsId = 15L, threadId = 21L, senderAddress = "BZ-BESCOM-S", nowMillis = fixedNowDec27())
+        val r1 = ReminderHelper.parseReminder(
+            sms1,
+            smsId = 15L,
+            threadId = 21L,
+            senderAddress = "BZ-BESCOM-S",
+            nowMillis = fixedNowDec27()
+        )
         assertNotNull(r1)
         assertEquals("BESCOM Electricity Bill", r1!!.title)
         assertDate(r1.dueDate, 2027, Calendar.JANUARY, 15, 9, 0)
 
         val sms2 = "Clear your credit card bill on or before 5th Feb 2027. Amount 2,499.50 INR"
-        val r2 = ReminderHelper.parseReminder(sms2, smsId = 16L, threadId = 22L, senderAddress = "AD-HDFCBK-S", nowMillis = fixedNowDec27())
+        val r2 = ReminderHelper.parseReminder(
+            sms2,
+            smsId = 16L,
+            threadId = 22L,
+            senderAddress = "AD-HDFCBK-S",
+            nowMillis = fixedNowDec27()
+        )
         assertNotNull(r2)
         assertEquals("HDFC Credit Card - Rs. 2,499.50", r2!!.title)
         assertDate(r2.dueDate, 2027, Calendar.FEBRUARY, 5, 9, 0)

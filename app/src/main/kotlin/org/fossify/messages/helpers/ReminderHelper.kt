@@ -410,26 +410,19 @@ object ReminderHelper {
     }
 
     private fun extractAmount(body: String): String? {
-        val priorityMatcher = prioritizedAmountPattern.matcher(body)
-        val raw = if (priorityMatcher.find()) {
-            priorityMatcher.group(1)
-        } else {
-            val prioritySuffixMatcher = prioritizedSuffixAmountPattern.matcher(body)
-            if (prioritySuffixMatcher.find()) {
-                prioritySuffixMatcher.group(1)
-            } else {
-                val generalMatcher = generalAmountPattern.matcher(body)
-                if (generalMatcher.find()) {
-                    generalMatcher.group(1)
-                } else {
-                    val suffixMatcher = suffixAmountPattern.matcher(body)
-                    if (suffixMatcher.find()) suffixMatcher.group(1) else null
-                }
-            }
-        } ?: return null
+        val raw = findFirstGroup(prioritizedAmountPattern, body)
+            ?: findFirstGroup(prioritizedSuffixAmountPattern, body)
+            ?: findFirstGroup(generalAmountPattern, body)
+            ?: findFirstGroup(suffixAmountPattern, body)
+            ?: return null
 
         val cleaned = raw.removeSuffix(".00")
         return "Rs. $cleaned"
+    }
+
+    private fun findFirstGroup(pattern: Pattern, text: String): String? {
+        val matcher = pattern.matcher(text)
+        return if (matcher.find()) matcher.group(1) else null
     }
 
     private fun buildBillTitle(
