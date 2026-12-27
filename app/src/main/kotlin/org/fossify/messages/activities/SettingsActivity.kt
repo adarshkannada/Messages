@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,7 +30,6 @@ import org.fossify.messages.R
 import org.fossify.messages.dialogs.ExportMessagesDialog
 import org.fossify.messages.extensions.*
 import org.fossify.messages.helpers.*
-import java.util.Locale
 import kotlin.system.exitProcess
 
 class SettingsActivity : SimpleActivity() {
@@ -252,7 +252,7 @@ class SettingsActivity : SimpleActivity() {
                         )
                         SettingsItem(
                             title = "Language",
-                            subtitle = Locale.getDefault().displayLanguage,
+                            subtitle = LocalConfiguration.current.locales[0].displayLanguage,
                             onClick = {
                                 if (isTiramisuPlus()) {
                                     launchChangeAppLanguageIntent()
