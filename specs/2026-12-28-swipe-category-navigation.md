@@ -66,7 +66,7 @@ Replace the direct `when (currentTab)` content switch inside `MainScreen()` in [
 | File | Change | Summary |
 | :--- | :--- | :--- |
 | `app/src/main/kotlin/org/fossify/messages/activities/MainActivity.kt` | Modify | Add `pager` imports; replace `currentTab` `rememberSaveable` with `rememberPagerState`; centralize filter reset in `LaunchedEffect(currentTab)`; hoist per-tab `LazyListState`; render per-page content inside `HorizontalPager`; animate bottom bar clicks. |
-| `mychanges.md` | Modify | Add concise changelog entry after implementation & live testing (`### dec 28 - v1.14`). |
+| `mychanges.md` | Modify | Add concise changelog entry after implementation & live testing (`### dec 28 - v1.16`). |
 
 ### Data & State Design
 - `val coroutineScope = rememberCoroutineScope()`
@@ -117,7 +117,7 @@ Ordered checklist for execution after approval:
 8. [ ] Run `studio_analyze_file` on `MainActivity.kt` and review the full `git --no-pager diff` line by line.
 9. [ ] **Independent code review & defect resolution:** Conduct an independent reviewer pass over the full diff (e.g., via a separate review subagent or fresh critical audit) specifically looking for regressions, defects, edge cases (mid-drag filter state, nested scroll conflicts, multi-select lock, config changes, stale state keys, unused imports, lifecycle guards), and UX issues. Fix every identified issue, then rebuild and re-run unit tests.
 10. [ ] Install and live-test on the connected emulator/device (light & dark mode, rotation, edge cases, multi-select, `logcat`), and re-verify after any fix.
-11. [ ] Update `mychanges.md` at the top with `### dec 28 - v1.14` and short bullet(s).
+11. [x] Update `mychanges.md` at the top with `### dec 28 - v1.16` and short bullet(s).
 12. [ ] Commit cleanly, push to `origin`, and open a PR (or provide the PR link).
 
 ## 5. Test Plan
@@ -167,5 +167,5 @@ Ordered checklist for execution after approval:
 - [ ] Independent code review completed; all identified regressions and defects fixed and re-tested.
 - [ ] `studio_analyze_file` clean on modified files.
 - [ ] Defects fixed and re-verified (unit + live tests).
-- [ ] `mychanges.md` updated using heading `### dec 28 - v1.14` and short bullets.
+- [x] `mychanges.md` updated using heading `### dec 28 - v1.16` and short bullets.
 - [ ] Committed cleanly on `feat/swipe-category-navigation`, pushed to `origin`, and PR created (or link provided).

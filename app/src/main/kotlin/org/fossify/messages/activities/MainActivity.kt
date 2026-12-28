@@ -594,14 +594,16 @@ class MainActivity : SimpleActivity() {
             Tab.entries.size
         }
         val currentTab by remember {
-            derivedStateOf { Tab.entries[pagerState.currentPage] }
+            derivedStateOf { Tab.entries[pagerState.targetPage] }
         }
         val personalListState = rememberLazyListState()
         val financialListState = rememberLazyListState()
         val othersListState = rememberLazyListState()
         val remindersListState = rememberLazyListState()
         val navigateToTab: (Tab) -> Unit = { tab ->
-            if (pagerState.targetPage != tab.ordinal || pagerState.isScrollInProgress) {
+            if (selectedThreadIds.isEmpty() &&
+                (pagerState.targetPage != tab.ordinal || pagerState.isScrollInProgress)
+            ) {
                 coroutineScope.launch {
                     pagerState.animateScrollToPage(tab.ordinal)
                 }
@@ -614,6 +616,7 @@ class MainActivity : SimpleActivity() {
         var isAddReminderDialogOpen by remember { mutableStateOf(false) }
         val remindersStateList = remember { mutableStateListOf<Reminder>() }
         var remindersLoaded by remember { mutableStateOf(false) }
+        var lastLoadedRemindersTrigger by remember { mutableIntStateOf(-1) }
 
         LaunchedEffect(pagerState.settledPage) {
             if (pagerState.settledPage != Tab.PERSONAL.ordinal &&
@@ -624,6 +627,11 @@ class MainActivity : SimpleActivity() {
         }
 
         LaunchedEffect(pagerState.settledPage, remindersRefreshTrigger.intValue) {
+            val shouldReload = !remindersLoaded ||
+                pagerState.settledPage == Tab.REMINDERS.ordinal ||
+                lastLoadedRemindersTrigger != remindersRefreshTrigger.intValue
+            if (!shouldReload) return@LaunchedEffect
+            lastLoadedRemindersTrigger = remindersRefreshTrigger.intValue
             ensureBackgroundThread {
                 val reminders = getMessagesDB().RemindersDao().getAllReminders()
                 runOnUiThread {
