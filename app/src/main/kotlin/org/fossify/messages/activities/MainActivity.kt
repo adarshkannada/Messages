@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -586,15 +589,49 @@ class MainActivity : SimpleActivity() {
     @OptIn(ExperimentalMaterial3Api::class)
     @Composable
     private fun MainScreen() {
-        var currentTab by rememberSaveable { mutableStateOf(Tab.PERSONAL) }
-        var currentFilter by remember { mutableStateOf(ConversationFilter.ALL) }
+        val coroutineScope = rememberCoroutineScope()
+        val pagerState = rememberPagerState(initialPage = Tab.PERSONAL.ordinal) {
+            Tab.entries.size
+        }
+        val currentTab by remember {
+            derivedStateOf { Tab.entries[pagerState.targetPage] }
+        }
+        val personalListState = rememberLazyListState()
+        val financialListState = rememberLazyListState()
+        val othersListState = rememberLazyListState()
+        val remindersListState = rememberLazyListState()
+        val navigateToTab: (Tab) -> Unit = { tab ->
+            if (selectedThreadIds.isEmpty() &&
+                (pagerState.targetPage != tab.ordinal || pagerState.isScrollInProgress)
+            ) {
+                coroutineScope.launch {
+                    pagerState.animateScrollToPage(tab.ordinal)
+                }
+            }
+        }
+
+        var currentFilter by rememberSaveable { mutableStateOf(ConversationFilter.ALL) }
         var isMenuSheetOpen by remember { mutableStateOf(false) }
         var isAboutDialogOpen by remember { mutableStateOf(false) }
         var isAddReminderDialogOpen by remember { mutableStateOf(false) }
         val remindersStateList = remember { mutableStateListOf<Reminder>() }
         var remindersLoaded by remember { mutableStateOf(false) }
+        var lastLoadedRemindersTrigger by remember { mutableIntStateOf(-1) }
 
-        LaunchedEffect(currentTab, remindersRefreshTrigger.intValue) {
+        LaunchedEffect(pagerState.settledPage) {
+            if (pagerState.settledPage != Tab.PERSONAL.ordinal &&
+                (currentFilter == ConversationFilter.FAVOURITES || currentFilter == ConversationFilter.GROUP)
+            ) {
+                currentFilter = ConversationFilter.ALL
+            }
+        }
+
+        LaunchedEffect(pagerState.settledPage, remindersRefreshTrigger.intValue) {
+            val shouldReload = !remindersLoaded ||
+                pagerState.settledPage == Tab.REMINDERS.ordinal ||
+                lastLoadedRemindersTrigger != remindersRefreshTrigger.intValue
+            if (!shouldReload) return@LaunchedEffect
+            lastLoadedRemindersTrigger = remindersRefreshTrigger.intValue
             ensureBackgroundThread {
                 val reminders = getMessagesDB().RemindersDao().getAllReminders()
                 runOnUiThread {
@@ -628,30 +665,7 @@ class MainActivity : SimpleActivity() {
             }
         }
 
-        val tabFilteredList = remember {
-            derivedStateOf {
-                val list = sortedConversations.value
-                when (currentTab) {
-                    Tab.PERSONAL -> list.filter { isPersonal(it) }
-                    Tab.FINANCIAL -> list.filter { isFinancial(it) }
-                    Tab.OTHERS -> list.filter { !isPersonal(it) && !isFinancial(it) }
-                    Tab.REMINDERS -> emptyList()
-                }
-            }
-        }
-
-        val finalList = remember {
-            derivedStateOf {
-                val list = tabFilteredList.value
-                val pinned = config.pinnedConversations
-                when (currentFilter) {
-                    ConversationFilter.ALL -> list
-                    ConversationFilter.UNREAD -> list.filter { isConversationUnread(it) }
-                    ConversationFilter.FAVOURITES -> list.filter { pinned.contains(it.threadId.toString()) }
-                    ConversationFilter.GROUP -> list.filter { it.isGroupConversation }
-                }
-            }
-        }
+        // Compute list dynamically per tab inside HorizontalPager
 
         val hasUnreadPersonal = remember {
             derivedStateOf {
@@ -709,9 +723,7 @@ class MainActivity : SimpleActivity() {
                 ) {
                     NavigationBarItem(
                         selected = currentTab == Tab.PERSONAL,
-                        onClick = { 
-                            currentTab = Tab.PERSONAL 
-                        },
+                        onClick = { navigateToTab(Tab.PERSONAL) },
                         icon = {
                             CategoryTabIcon(showUnreadDot = hasUnreadPersonal.value) {
                                 Icon(Icons.Default.Person, contentDescription = getString(R.string.tab_personal))
@@ -721,12 +733,7 @@ class MainActivity : SimpleActivity() {
                     )
                     NavigationBarItem(
                         selected = currentTab == Tab.FINANCIAL,
-                        onClick = { 
-                            currentTab = Tab.FINANCIAL
-                            if (currentFilter == ConversationFilter.FAVOURITES || currentFilter == ConversationFilter.GROUP) {
-                                currentFilter = ConversationFilter.ALL
-                            }
-                        },
+                        onClick = { navigateToTab(Tab.FINANCIAL) },
                         icon = {
                             CategoryTabIcon(showUnreadDot = hasUnreadFinancial.value) {
                                 Icon(painterResource(R.drawable.ic_tab_financial), contentDescription = getString(R.string.tab_financial), modifier = Modifier.size(24.dp))
@@ -736,12 +743,7 @@ class MainActivity : SimpleActivity() {
                     )
                     NavigationBarItem(
                         selected = currentTab == Tab.OTHERS,
-                        onClick = { 
-                            currentTab = Tab.OTHERS
-                            if (currentFilter == ConversationFilter.FAVOURITES || currentFilter == ConversationFilter.GROUP) {
-                                currentFilter = ConversationFilter.ALL
-                            }
-                        },
+                        onClick = { navigateToTab(Tab.OTHERS) },
                         icon = {
                             CategoryTabIcon(showUnreadDot = hasUnreadOthers.value) {
                                 Icon(painterResource(R.drawable.ic_tab_others), contentDescription = getString(R.string.tab_others), modifier = Modifier.size(24.dp))
@@ -751,7 +753,7 @@ class MainActivity : SimpleActivity() {
                     )
                     NavigationBarItem(
                         selected = currentTab == Tab.REMINDERS,
-                        onClick = { currentTab = Tab.REMINDERS },
+                        onClick = { navigateToTab(Tab.REMINDERS) },
                         icon = {
                             CategoryTabIcon(showUnreadDot = hasUnreadReminders.value) {
                                 Icon(Icons.Default.Notifications, contentDescription = "Reminders")
@@ -789,149 +791,200 @@ class MainActivity : SimpleActivity() {
                 }
             }
         ) { paddingValues ->
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
+                    .padding(paddingValues),
+                contentAlignment = Alignment.Center
             ) {
-                if (currentTab != Tab.REMINDERS) {
-                    // Category filters
-                    CategoryFilterRow(
-                        currentTab = currentTab,
-                        selectedFilter = currentFilter,
-                        onFilterSelected = { currentFilter = it }
-                    )
-                }
+                if (isProgressLoading.value) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                } else {
+                    HorizontalPager(
+                        state = pagerState,
+                        userScrollEnabled = selectedThreadIds.isEmpty(),
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        val pageTab = Tab.entries[page]
+                        val listState = when (pageTab) {
+                            Tab.PERSONAL -> personalListState
+                            Tab.FINANCIAL -> financialListState
+                            Tab.OTHERS -> othersListState
+                            Tab.REMINDERS -> remindersListState
+                        }
 
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isProgressLoading.value) {
-                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                    } else if (currentTab == Tab.REMINDERS) {
-                        if (remindersStateList.isEmpty()) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                                modifier = Modifier.padding(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Notifications,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(48.dp)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Text(
-                                    text = "No reminders yet",
-                                    fontSize = 18.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Reminders for bills, credit cards, recharges, and tickets from new SMS will appear here automatically.",
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        } else {
-                            LazyColumn(
+                        if (pageTab == Tab.REMINDERS) {
+                            Box(
                                 modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(vertical = 8.dp)
+                                contentAlignment = Alignment.Center
                             ) {
-                                items(
-                                    items = remindersStateList,
-                                    key = { it.id ?: "${it.title}_${it.dueDate}_${it.smsId}" }
-                                ) { reminder ->
-                                    val sourceTitle = conversationsStateList.find { it.threadId == reminder.smsThreadId }?.title
-                                    ReminderCard(
-                                        reminder = reminder,
-                                        sourceSender = sourceTitle,
-                                        onClick = {
-                                            if (reminder.smsThreadId != null && reminder.smsThreadId > 0L) {
-                                                Intent(this@MainActivity, ThreadActivity::class.java).apply {
-                                                    putExtra(THREAD_ID, reminder.smsThreadId)
-                                                    putExtra(THREAD_TITLE, sourceTitle ?: reminder.title)
-                                                    if (reminder.smsId != null && reminder.smsId > 0L) {
-                                                        putExtra(SEARCHED_MESSAGE_ID, reminder.smsId)
+                                if (remindersStateList.isEmpty()) {
+                                    Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                        modifier = Modifier.padding(32.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Notifications,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(48.dp)
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
+                                        Text(
+                                            text = "No reminders yet",
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = "Reminders for bills, credit cards, recharges, and tickets from new SMS will appear here automatically.",
+                                            fontSize = 14.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                } else {
+                                    LazyColumn(
+                                        state = listState,
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentPadding = PaddingValues(vertical = 8.dp)
+                                    ) {
+                                        items(
+                                            items = remindersStateList,
+                                            key = { it.id ?: "${it.title}_${it.dueDate}_${it.smsId}" }
+                                        ) { reminder ->
+                                            val sourceTitle = conversationsStateList.find { it.threadId == reminder.smsThreadId }?.title
+                                            ReminderCard(
+                                                reminder = reminder,
+                                                sourceSender = sourceTitle,
+                                                onClick = {
+                                                    if (reminder.smsThreadId != null && reminder.smsThreadId > 0L) {
+                                                        Intent(this@MainActivity, ThreadActivity::class.java).apply {
+                                                            putExtra(THREAD_ID, reminder.smsThreadId)
+                                                            putExtra(THREAD_TITLE, sourceTitle ?: reminder.title)
+                                                            if (reminder.smsId != null && reminder.smsId > 0L) {
+                                                                putExtra(SEARCHED_MESSAGE_ID, reminder.smsId)
+                                                            }
+                                                            startActivity(this)
+                                                        }
                                                     }
-                                                    startActivity(this)
-                                                }
-                                            }
-                                        },
-                                        onToggleCompleted = {
-                                            val reminderId = reminder.id ?: return@ReminderCard
-                                            val newCompleted = !reminder.isCompleted
-                                            ensureBackgroundThread {
-                                                getMessagesDB().RemindersDao().updateCompleted(reminderId, newCompleted)
-                                                val updated = getMessagesDB().RemindersDao().getAllReminders()
-                                                runOnUiThread {
-                                                    if (!isFinishing && !isDestroyed) {
-                                                        remindersStateList.clear()
-                                                        remindersStateList.addAll(updated)
+                                                },
+                                                onToggleCompleted = {
+                                                    val reminderId = reminder.id ?: return@ReminderCard
+                                                    val newCompleted = !reminder.isCompleted
+                                                    ensureBackgroundThread {
+                                                        getMessagesDB().RemindersDao().updateCompleted(reminderId, newCompleted)
+                                                        val updated = getMessagesDB().RemindersDao().getAllReminders()
+                                                        runOnUiThread {
+                                                            if (!isFinishing && !isDestroyed) {
+                                                                remindersStateList.clear()
+                                                                remindersStateList.addAll(updated)
+                                                            }
+                                                        }
+                                                    }
+                                                },
+                                                onDelete = {
+                                                    val reminderId = reminder.id ?: return@ReminderCard
+                                                    ensureBackgroundThread {
+                                                        getMessagesDB().RemindersDao().deleteReminder(reminderId)
+                                                        val updated = getMessagesDB().RemindersDao().getAllReminders()
+                                                        runOnUiThread {
+                                                            if (!isFinishing && !isDestroyed) {
+                                                                remindersStateList.clear()
+                                                                remindersStateList.addAll(updated)
+                                                            }
+                                                        }
                                                     }
                                                 }
-                                            }
-                                        },
-                                        onDelete = {
-                                            val reminderId = reminder.id ?: return@ReminderCard
-                                            ensureBackgroundThread {
-                                                getMessagesDB().RemindersDao().deleteReminder(reminderId)
-                                                val updated = getMessagesDB().RemindersDao().getAllReminders()
-                                                runOnUiThread {
-                                                    if (!isFinishing && !isDestroyed) {
-                                                        remindersStateList.clear()
-                                                        remindersStateList.addAll(updated)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    } else if (finalList.value.isEmpty()) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(32.dp)
-                        ) {
-                            Text(
-                                text = getString(R.string.no_conversations_found),
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = { launchNewConversation() }) {
-                                Text(getString(R.string.start_conversation))
-                            }
-                        }
-                    } else {
-                        LazyColumn(modifier = Modifier.fillMaxSize()) {
-                            items(finalList.value, key = { it.threadId }) { conversation ->
-                                ConversationListItem(
-                                    conversation = conversation,
-                                    isSelected = selectedThreadIds.contains(conversation.threadId),
-                                    onClick = {
-                                        if (selectedThreadIds.isNotEmpty()) {
-                                            if (selectedThreadIds.contains(conversation.threadId)) {
-                                                selectedThreadIds.remove(conversation.threadId)
-                                            } else {
-                                                selectedThreadIds.add(conversation.threadId)
-                                            }
-                                        } else {
-                                            handleConversationClick(conversation)
-                                        }
-                                    },
-                                    onLongClick = {
-                                        if (!selectedThreadIds.contains(conversation.threadId)) {
-                                            selectedThreadIds.add(conversation.threadId)
+                                            )
                                         }
                                     }
+                                }
+                            }
+                        } else {
+                            val effectiveFilter = if (pageTab != Tab.PERSONAL &&
+                                (currentFilter == ConversationFilter.FAVOURITES || currentFilter == ConversationFilter.GROUP)
+                            ) {
+                                ConversationFilter.ALL
+                            } else {
+                                currentFilter
+                            }
+                            val pageConversations = remember(pageTab, effectiveFilter) {
+                                derivedStateOf {
+                                    val base = when (pageTab) {
+                                        Tab.PERSONAL -> sortedConversations.value.filter { isPersonal(it) }
+                                        Tab.FINANCIAL -> sortedConversations.value.filter { isFinancial(it) }
+                                        Tab.OTHERS -> sortedConversations.value.filter { !isPersonal(it) && !isFinancial(it) }
+                                    }
+                                    val pinned = config.pinnedConversations
+                                    when (effectiveFilter) {
+                                        ConversationFilter.ALL -> base
+                                        ConversationFilter.UNREAD -> base.filter { isConversationUnread(it) }
+                                        ConversationFilter.FAVOURITES -> base.filter { pinned.contains(it.threadId.toString()) }
+                                        ConversationFilter.GROUP -> base.filter { it.isGroupConversation }
+                                    }
+                                }
+                            }
+
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                CategoryFilterRow(
+                                    currentTab = pageTab,
+                                    selectedFilter = effectiveFilter,
+                                    onFilterSelected = { currentFilter = it }
                                 )
+
+                                Box(
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (pageConversations.value.isEmpty()) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.Center,
+                                            modifier = Modifier.padding(32.dp)
+                                        ) {
+                                            Text(
+                                                text = getString(R.string.no_conversations_found),
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Spacer(modifier = Modifier.height(16.dp))
+                                            Button(onClick = { launchNewConversation() }) {
+                                                Text(getString(R.string.start_conversation))
+                                            }
+                                        }
+                                    } else {
+                                        LazyColumn(
+                                            state = listState,
+                                            modifier = Modifier.fillMaxSize()
+                                        ) {
+                                            items(pageConversations.value, key = { it.threadId }) { conversation ->
+                                                ConversationListItem(
+                                                    conversation = conversation,
+                                                    isSelected = selectedThreadIds.contains(conversation.threadId),
+                                                    onClick = {
+                                                        if (selectedThreadIds.isNotEmpty()) {
+                                                            if (selectedThreadIds.contains(conversation.threadId)) {
+                                                                selectedThreadIds.remove(conversation.threadId)
+                                                            } else {
+                                                                selectedThreadIds.add(conversation.threadId)
+                                                            }
+                                                        } else {
+                                                            handleConversationClick(conversation)
+                                                        }
+                                                    },
+                                                    onLongClick = {
+                                                        if (!selectedThreadIds.contains(conversation.threadId)) {
+                                                            selectedThreadIds.add(conversation.threadId)
+                                                        }
+                                                    }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
