@@ -1,3 +1,8 @@
+### dec 28 - v1.16
+  - added swipe left/right navigation between Personal, Financial, Others, and Reminders tabs using `HorizontalPager`
+  - synced bottom navigation bar taps with smooth pager animations and disabled wrapping at the first/last tabs
+  - preserved per-tab scroll positions, filter chip state across config changes, and locked swiping during multi-select
+  - deferred `Favourites`/`Groups` filter reset and reminders refresh until pager settles to prevent mid-drag flashes
 ### dec 27 - v1.15
   - fixed bill reminder detection for phrases like "pay bill by dec 29" and broader payment/reminder cues
   - added suffix amount parsing (`2000rs`, `2,000 rs.`, `1499.50 INR`, `999/-`) and prevented amounts from matching as years
